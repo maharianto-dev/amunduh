@@ -1,0 +1,28 @@
+# Rust build output
+/target/
+**/*.rs.bk
+*.pdb
+
+# Coverage / profiling
+*.profraw
+*.profdata
+/coverage/
+lcov.info
+
+# Local scratch (local notes, not tracked)
+/.scratch/
+
+# Claude Code local settings
+.claude/settings.local.json
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+
+# Editors / OS
+.idea/
+.vscode/
+*.swp
+*~
+.DS_Store
