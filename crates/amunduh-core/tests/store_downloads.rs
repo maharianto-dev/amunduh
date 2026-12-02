@@ -162,3 +162,30 @@ fn updating_or_deleting_unknown_id_is_not_found() {
         Err(StoreError::DownloadNotFound(999))
     ));
 }
+
+#[test]
+fn interrupted_downloads_go_back_to_queued() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = open_store(&dir);
+
+    let mut first = store
+        .add_download(&sample(video_only()), 1_700_000_000_000)
+        .unwrap();
+    let second = store
+        .add_download(&sample(video_only()), 1_700_000_000_001)
+        .unwrap();
+
+    first.state = DownloadState::Downloading;
+    store.update_download(&first).unwrap();
+
+    let reset = store.reset_interrupted_downloads(42).unwrap();
+    assert_eq!(reset, vec![first.id]);
+
+    let restored = store.download(first.id).unwrap().unwrap();
+    assert_eq!(restored.state, DownloadState::Queued);
+    assert_eq!(restored.updated_at_ms, 42);
+
+    let untouched = store.download(second.id).unwrap().unwrap();
+    assert_eq!(untouched.state, DownloadState::Queued);
+    assert_eq!(untouched.updated_at_ms, 1_700_000_000_001);
+}

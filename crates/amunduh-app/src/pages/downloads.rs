@@ -1,9 +1,11 @@
 use amunduh_core::filename_template::PreviewData;
 use freya::prelude::*;
 
+mod download_now;
 mod format_choice_form;
 mod format_select;
 mod metadata_card;
+mod run_panel;
 mod tool_banner;
 mod video_entry;
 mod video_fetch;
@@ -23,8 +25,9 @@ impl Component for DownloadsPage {
     fn render(&self) -> impl IntoElement {
         let tools = use_tools();
         let defaults = use_settings().current().filename_template;
-        // The per-Download Override; the Download form (#8/#10) will read it.
+        // The per-Download Override; Download now copies it.
         let mut filename_override = use_state(|| defaults.clone());
+        let fetch = video_fetch::use_video_fetch();
         let mut children: Vec<Element> = Vec::new();
         if !tools.can_download() {
             children.push(tool_banner::tool_banner(
@@ -43,7 +46,13 @@ impl Component for DownloadsPage {
             ));
         }
         children.push(label().text("Downloads").font_size(24.).into_element());
-        children.push(video_entry::VideoEntry { page: self.page }.into_element());
+        children.push(
+            video_entry::VideoEntry {
+                page: self.page,
+                fetch,
+            }
+            .into_element(),
+        );
         children.push(label().text("Filename").font_size(16.).into_element());
         children.push(
             TemplateBuilder {
@@ -53,11 +62,21 @@ impl Component for DownloadsPage {
             }
             .into_element(),
         );
-        children.push(
-            label()
-                .text("Your downloads will appear here.")
-                .into_element(),
-        );
+        if let video_fetch::FetchState::Loaded(meta) = fetch.current() {
+            // Keyed by video id so each Video gets a fresh button.
+            let key = meta.id.clone();
+            children.push(
+                rect()
+                    .key(key)
+                    .child(download_now::DownloadNow {
+                        meta,
+                        choice: fetch.choice(),
+                        filename: filename_override,
+                    })
+                    .into_element(),
+            );
+        }
+        children.push(run_panel::RunPanel.into_element());
         rect()
             .expanded()
             .vertical()

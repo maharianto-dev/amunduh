@@ -6,6 +6,7 @@
 
 use std::path::PathBuf;
 
+use amunduh_core::format::FormatChoice;
 use amunduh_core::runtime;
 use amunduh_core::video_id;
 use amunduh_core::video_metadata::{VideoMetadata, fetch};
@@ -34,6 +35,7 @@ pub(crate) enum FetchState {
 pub(crate) struct VideoFetch {
     state: State<FetchState>,
     request: State<u64>,
+    choice: State<FormatChoice>,
 }
 
 impl VideoFetch {
@@ -42,8 +44,13 @@ impl VideoFetch {
         self.state.read().clone()
     }
 
+    /// The Format Choice for the loaded Video; reset each time a Video loads.
+    pub(crate) fn choice(&self) -> State<FormatChoice> {
+        self.choice
+    }
+
     /// Validates `input`; on success starts fetching with `ytdlp` in the background.
-    pub(crate) fn submit(&self, input: &str, ytdlp: PathBuf) {
+    pub(crate) fn submit(&self, input: &str, ytdlp: PathBuf, initial_choice: FormatChoice) {
         let Ok(id) = video_id::parse(input) else {
             let mut state = self.state;
             *state.write() = FetchState::Invalid;
@@ -59,6 +66,7 @@ impl VideoFetch {
         let mut request = self.request;
         *request.write() = this_request;
         let mut state = self.state;
+        let mut choice = self.choice;
         *state.write() = FetchState::Loading;
         tracing::info!("fetching Video Metadata for {id}");
 
@@ -70,7 +78,10 @@ impl VideoFetch {
                 return;
             }
             match joined {
-                Ok(Ok(meta)) => *state.write() = FetchState::Loaded(meta),
+                Ok(Ok(meta)) => {
+                    *choice.write() = initial_choice;
+                    *state.write() = FetchState::Loaded(meta);
+                }
                 Ok(Err(err)) => {
                     tracing::error!("fetching Video Metadata for {id} failed: {err}");
                     *state.write() = FetchState::Failed(err.to_string());
@@ -88,5 +99,10 @@ impl VideoFetch {
 pub(crate) fn use_video_fetch() -> VideoFetch {
     let state = use_state(|| FetchState::Idle);
     let request = use_state(|| 0u64);
-    VideoFetch { state, request }
+    let choice = use_state(FormatChoice::best_video_and_audio); // replaced by the form's initial choice when a Video loads
+    VideoFetch {
+        state,
+        request,
+        choice,
+    }
 }

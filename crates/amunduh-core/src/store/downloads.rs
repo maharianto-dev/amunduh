@@ -127,6 +127,28 @@ impl Store {
         Ok(())
     }
 
+    /// Puts every Download still marked Downloading (left over from a previous run)
+    /// back to Queued, stamped with `now_ms`. Returns the ids that were reset.
+    pub fn reset_interrupted_downloads(&self, now_ms: i64) -> Result<Vec<DownloadId>, StoreError> {
+        let mut stmt = self.conn.prepare(
+            "UPDATE downloads SET state = ?1, updated_at_ms = ?2 WHERE state = ?3 RETURNING id",
+        )?;
+        let mut ids = stmt
+            .query_map(
+                params![
+                    DownloadState::Queued.as_str(),
+                    now_ms,
+                    DownloadState::Downloading.as_str()
+                ],
+                |row| row.get::<_, i64>(0),
+            )?
+            .map(|id| id.map(DownloadId))
+            .collect::<Result<Vec<_>, _>>()?;
+        // RETURNING has no defined order.
+        ids.sort_by_key(|id| id.0);
+        Ok(ids)
+    }
+
     /// All Downloads, oldest first.
     pub fn list_downloads(&self) -> Result<Vec<Download>, StoreError> {
         let sql = format!("SELECT {DOWNLOAD_COLUMNS} FROM downloads ORDER BY id");

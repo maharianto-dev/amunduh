@@ -2,6 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
+use amunduh_core::download_run::runner::RunTools;
 use amunduh_core::tools::{Tool, ToolStatus};
 use freya::prelude::*;
 
@@ -41,6 +42,18 @@ impl ToolsState {
     /// Whether Merging is possible: ffmpeg is ready.
     pub(crate) fn can_merge(&self) -> bool {
         self.state(Tool::Ffmpeg).read().is_ready()
+    }
+
+    /// The Tool Paths a Download runs with right now; None while yt-dlp isn't ready.
+    pub(crate) fn run_tools(&self) -> Option<RunTools> {
+        let ToolStatus::Ready { path: ytdlp, .. } = self.state(Tool::YtDlp).peek().clone() else {
+            return None;
+        };
+        let ffmpeg = match &*self.state(Tool::Ffmpeg).peek() {
+            ToolStatus::Ready { path, .. } => Some(path.clone()),
+            _ => None,
+        };
+        Some(RunTools { ytdlp, ffmpeg })
     }
 
     /// Runs detection again for both Tools without a restart.

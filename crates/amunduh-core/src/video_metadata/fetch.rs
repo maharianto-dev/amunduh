@@ -3,7 +3,7 @@
 use std::path::Path;
 use std::time::Duration;
 
-use crate::process::{RunError, RunOutput, run_with_timeout};
+use crate::process::{RunError, failure_message, run_with_timeout};
 use crate::video_id::VideoId;
 use crate::video_metadata::{MetadataError, VideoMetadata, parse};
 
@@ -43,29 +43,10 @@ pub(crate) async fn fetch_within(
     let out = run_with_timeout(ytdlp, &args, timeout).await?;
     if !out.status.success() {
         return Err(FetchError::Failed {
-            message: failure_message(&out),
+            message: failure_message("yt-dlp", &String::from_utf8_lossy(&out.stderr), out.status),
         });
     }
     Ok(parse(&String::from_utf8_lossy(&out.stdout))?)
-}
-
-/// Builds the `Failed` message from yt-dlp's stderr and exit status.
-fn failure_message(out: &RunOutput) -> String {
-    let stderr = String::from_utf8_lossy(&out.stderr);
-    let error_lines: Vec<&str> = stderr
-        .lines()
-        .map(str::trim)
-        .filter(|line| line.starts_with("ERROR:"))
-        .collect();
-    if !error_lines.is_empty() {
-        return error_lines.join("\n");
-    }
-    let trimmed = stderr.trim();
-    if trimmed.is_empty() {
-        format!("yt-dlp exited with {}", out.status)
-    } else {
-        trimmed.to_owned()
-    }
 }
 
 #[cfg(all(test, unix))]

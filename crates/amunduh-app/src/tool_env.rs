@@ -32,6 +32,11 @@ impl ToolEnv {
         self.store.as_deref()
     }
 
+    /// A shared handle to the Store, for Downloads.
+    pub(crate) fn store_handle(&self) -> Option<Rc<Store>> {
+        self.store.clone()
+    }
+
     /// What Auto-Detect searches for Tools (PATH syntax).
     pub fn search_path(&self) -> &OsStr {
         &self.search_path

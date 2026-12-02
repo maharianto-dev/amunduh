@@ -2,6 +2,7 @@
 
 pub mod default_format;
 pub mod download;
+pub mod download_run;
 pub mod filename_template;
 pub mod format;
 pub mod format_menu;

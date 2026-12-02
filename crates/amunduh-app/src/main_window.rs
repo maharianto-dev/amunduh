@@ -69,6 +69,7 @@ pub fn main_window(startup: Startup) -> (WindowConfig, Option<LogGuard>) {
 
     let ctx = AppContext::new(problems, startup.window_size, tools, settings);
     let tracked = ctx.window_size();
+    let quit_guard = ctx.quit_guard();
     let store = startup.store;
 
     let window = WindowConfig::new(move || app_with(ctx.clone()))
@@ -76,8 +77,11 @@ pub fn main_window(startup: Startup) -> (WindowConfig, Option<LogGuard>) {
         .with_size(startup.window_size.width, startup.window_size.height)
         .with_min_size(MIN_WINDOW_SIZE.width, MIN_WINDOW_SIZE.height)
         .with_on_close(move |_, _| {
-            save_window_size(store.as_deref(), tracked.get());
-            CloseDecision::Close
+            let decision = quit_guard.on_close_requested();
+            if matches!(decision, CloseDecision::Close) {
+                save_window_size(store.as_deref(), tracked.get());
+            }
+            decision
         });
 
     (window, startup.log_guard)

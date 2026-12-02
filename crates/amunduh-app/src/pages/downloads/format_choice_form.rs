@@ -1,11 +1,11 @@
 //! The Video and Audio dropdowns for the loaded Video (spec §4).
-use amunduh_core::format_menu::{Side, audio_options, initial_choice, video_options};
+use amunduh_core::format::FormatChoice;
+use amunduh_core::format_menu::{Side, audio_options, video_options};
 use amunduh_core::video_metadata::VideoMetadata;
 use freya::prelude::*;
 
 use super::format_select::format_select;
 use crate::page::Page;
-use crate::settings_state::use_settings;
 use crate::tools_state::use_tools;
 
 /// Hint under the dropdowns while ffmpeg is missing.
@@ -17,14 +17,14 @@ pub(crate) const MERGING_HINT: &str =
 pub(crate) struct FormatChoiceForm {
     pub(crate) meta: VideoMetadata,
     pub(crate) page: State<Page>,
+    /// The Format Choice for this Download; Download now copies it.
+    pub(crate) choice: State<FormatChoice>,
 }
 
 impl Component for FormatChoiceForm {
     fn render(&self) -> impl IntoElement {
         let can_merge = use_tools().can_merge();
-        let default = use_settings().current().format;
-        // The Format Choice for this Download; the Download form (#10) will read it.
-        let choice = use_state(|| initial_choice(&default, can_merge));
+        let choice = self.choice;
         let video = video_options(&self.meta);
         let audio = audio_options(&self.meta);
         let mut children: Vec<Element> = vec![

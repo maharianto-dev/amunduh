@@ -5,11 +5,14 @@ use std::rc::Rc;
 use freya::prelude::*;
 
 mod app_context;
+mod download_runner;
 mod footer;
 pub mod main_window;
 mod os_theme;
 mod page;
 mod pages;
+mod quit_dialog;
+mod quit_guard;
 mod settings_env;
 mod settings_state;
 mod sidebar;
@@ -22,6 +25,7 @@ mod tool_env;
 mod tools_state;
 
 pub use app_context::AppContext;
+pub use quit_guard::QuitGuard;
 pub use settings_env::{OsPrefersDark, PickFolder, SetLogLevel, SettingsEnv};
 pub use toasts::{ToastStack, Toasts, use_init_toasts, use_toasts};
 pub use tool_env::{PickTool, ToolEnv};
@@ -38,7 +42,8 @@ use amunduh_core::window::DEFAULT_WINDOW_SIZE;
 pub fn app_with(ctx: AppContext) -> impl IntoElement {
     let page = use_state(|| Page::Downloads);
     let toasts = use_init_toasts();
-    crate::tools_state::use_init_tools(ctx.tool_env());
+    let tools = crate::tools_state::use_init_tools(ctx.tool_env());
+    crate::download_runner::use_init_download_runner(ctx.store(), ctx.quit_guard(), toasts, tools);
     let settings = crate::settings_state::use_init_settings(ctx.settings_env());
     crate::theme_sync::use_app_theme(settings);
     use_startup_effects(&ctx, toasts);
@@ -70,6 +75,7 @@ pub fn app_with(ctx: AppContext) -> impl IntoElement {
             footer(),
         ])
         .child(ToastStack { toasts })
+        .child(crate::quit_dialog::QuitDialog)
 }
 
 /// Root element with no startup problems; used by tests.
