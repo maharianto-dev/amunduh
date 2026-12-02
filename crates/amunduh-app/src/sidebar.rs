@@ -11,7 +11,7 @@ pub(crate) struct Sidebar {
 
 impl Component for Sidebar {
     fn render(&self) -> impl IntoElement {
-        let mut page = self.page;
+        let page = self.page;
         rect()
             .expanded()
             .vertical()
@@ -19,16 +19,22 @@ impl Component for Sidebar {
             .spacing(4.)
             .theme_background()
             .children([
-                Button::new()
-                    .flat()
-                    .expanded()
-                    .on_press(move |_| page.set(Page::Downloads))
-                    .child("Downloads"),
-                Button::new()
-                    .flat()
-                    .expanded()
-                    .on_press(move |_| page.set(Page::Settings))
-                    .child("Settings"),
+                nav_button(page, Page::Downloads, "Downloads"),
+                nav_button(page, Page::Settings, "Settings"),
             ])
     }
+}
+
+/// Builds a sidebar navigation button for `target`, styled filled when it is the current page.
+fn nav_button(mut page: State<Page>, target: Page, text: &'static str) -> Button {
+    let selected = *page.read() == target;
+    let button = if selected {
+        Button::new().filled()
+    } else {
+        Button::new().flat()
+    };
+    button
+        .expanded()
+        .on_press(move |_| page.set(target))
+        .child(text)
 }

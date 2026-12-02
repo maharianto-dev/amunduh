@@ -6,6 +6,7 @@ use crate::toasts::{ToastKind, Toasts};
 /// Renders all current toasts as an overlay column in the window's top-right corner.
 #[derive(PartialEq)]
 pub struct ToastStack {
+    /// The app-wide toast store rendered by this overlay.
     pub toasts: Toasts,
 }
 

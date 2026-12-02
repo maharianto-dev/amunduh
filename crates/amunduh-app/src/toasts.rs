@@ -22,8 +22,11 @@ pub(crate) enum ToastKind {
 /// A single toast message shown in the stack.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Toast {
+    /// Unique identifier used to dismiss the toast.
     pub(crate) id: u64,
+    /// The kind of toast, controlling styling and lifetime.
     pub(crate) kind: ToastKind,
+    /// The text shown in the toast.
     pub(crate) message: String,
 }
 
@@ -46,7 +49,7 @@ impl Toasts {
     }
 
     /// Removes the toast with the given id from the stack.
-    pub fn dismiss(&self, id: u64) {
+    pub(crate) fn dismiss(&self, id: u64) {
         let mut items = self.items;
         items.write().retain(|toast| toast.id != id);
     }

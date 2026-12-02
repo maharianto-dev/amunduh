@@ -4,15 +4,14 @@ mod scenario;
 use std::env;
 use std::path::{Path, PathBuf};
 
-use anyhow::{Result, bail};
+use anyhow::{Context, Result};
 use scenario::{Fixture, Mode};
 
 fn run() -> Result<i32> {
     let args: Vec<String> = env::args().skip(1).collect();
-    let scenario = match env::var("FAKE_YTDLP_SCENARIO") {
-        Ok(value) => PathBuf::from(value),
-        Err(_) => bail!("FAKE_YTDLP_SCENARIO is not set"),
-    };
+    let scenario = PathBuf::from(
+        env::var_os("FAKE_YTDLP_SCENARIO").context("FAKE_YTDLP_SCENARIO is not set")?,
+    );
 
     if let Some(log_path) = env::var_os("FAKE_YTDLP_ARGS_LOG") {
         replay::log_args(Path::new(&log_path), &args)?;

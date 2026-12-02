@@ -177,7 +177,6 @@ dependencies = [
 name = "amunduh-app"
 version = "0.1.0"
 dependencies = [
- "amunduh-core",
  "freya",
  "freya-testing",
 ]
