@@ -16,3 +16,5 @@ mod support;
 mod toasts;
 #[path = "e2e/tool_banners.rs"]
 mod tool_banners;
+#[path = "e2e/video_entry.rs"]
+mod video_entry;

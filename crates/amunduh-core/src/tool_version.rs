@@ -1,9 +1,9 @@
 //! Validating a Tool binary by running it with `--version`.
 
-use std::io::Read;
 use std::path::{Path, PathBuf};
-use std::process::Stdio;
-use std::time::{Duration, Instant};
+use std::time::Duration;
+
+use crate::process::{RunError, run_with_timeout};
 
 /// How long a Tool gets to answer `--version`.
 pub const VERSION_TIMEOUT: Duration = Duration::from_secs(10);
@@ -67,94 +67,30 @@ pub fn check_version(path: &Path) -> Result<String, ToolError> {
 /// Like [`check_version`] but with an explicit timeout; a binary that does not
 /// exit within `timeout` is killed and reported as [`ToolError::TimedOut`].
 pub(crate) fn check_version_within(path: &Path, timeout: Duration) -> Result<String, ToolError> {
-    let mut child = crate::process::tool_command(path)
-        .arg("--version")
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .map_err(|source| ToolError::Spawn {
+    let output = run_with_timeout(path, &["--version"], timeout).map_err(|err| match err {
+        RunError::Spawn { source, .. } => ToolError::Spawn {
             path: path.to_path_buf(),
             source,
-        })?;
+        },
+        RunError::TimedOut { timeout, .. } => ToolError::TimedOut {
+            path: path.to_path_buf(),
+            timeout,
+        },
+        RunError::Read { source, .. } => ToolError::Read {
+            path: path.to_path_buf(),
+            source,
+        },
+    })?;
 
-    // Read the pipes on separate threads so a full pipe buffer can never
-    // deadlock while we wait for the process to exit.
-    let mut stdout_pipe = child.stdout.take().expect("stdout is piped");
-    let mut stderr_pipe = child.stderr.take().expect("stderr is piped");
-    let stdout_thread = std::thread::spawn(move || -> std::io::Result<Vec<u8>> {
-        let mut buf = Vec::new();
-        stdout_pipe.read_to_end(&mut buf)?;
-        Ok(buf)
-    });
-    let stderr_thread = std::thread::spawn(move || -> std::io::Result<Vec<u8>> {
-        let mut buf = Vec::new();
-        stderr_pipe.read_to_end(&mut buf)?;
-        Ok(buf)
-    });
-
-    // Poll for exit until the deadline.
-    let deadline = Instant::now() + timeout;
-    let status = loop {
-        match child.try_wait() {
-            Ok(Some(status)) => break status,
-            Ok(None) => {}
-            Err(source) => {
-                return Err(ToolError::Spawn {
-                    path: path.to_path_buf(),
-                    source,
-                });
-            }
-        }
-        if Instant::now() >= deadline {
-            // The binary hung on `--version`; kill it and report the timeout.
-            if let Err(err) = child.kill() {
-                tracing::warn!(
-                    "failed to kill hung --version process {}: {err}",
-                    path.display()
-                );
-            }
-            if let Err(err) = child.wait() {
-                tracing::warn!(
-                    "failed to reap killed --version process {}: {err}",
-                    path.display()
-                );
-            }
-            return Err(ToolError::TimedOut {
-                path: path.to_path_buf(),
-                timeout,
-            });
-        }
-        std::thread::sleep(Duration::from_millis(20));
-    };
-
-    let stdout = match stdout_thread.join().expect("reader thread panicked") {
-        Ok(buf) => buf,
-        Err(source) => {
-            return Err(ToolError::Read {
-                path: path.to_path_buf(),
-                source,
-            });
-        }
-    };
-    let stderr = match stderr_thread.join().expect("reader thread panicked") {
-        Ok(buf) => buf,
-        Err(source) => {
-            return Err(ToolError::Read {
-                path: path.to_path_buf(),
-                source,
-            });
-        }
-    };
-
-    if !status.success() {
+    if !output.status.success() {
         return Err(ToolError::Failed {
             path: path.to_path_buf(),
-            status,
-            stderr: String::from_utf8_lossy(&stderr).trim().to_string(),
+            status: output.status,
+            stderr: String::from_utf8_lossy(&output.stderr).trim().to_string(),
         });
     }
 
-    let stdout = String::from_utf8_lossy(&stdout);
+    let stdout = String::from_utf8_lossy(&output.stdout);
     stdout
         .lines()
         .map(str::trim)

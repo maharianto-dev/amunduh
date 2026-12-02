@@ -1,7 +1,10 @@
 use amunduh_core::filename_template::PreviewData;
 use freya::prelude::*;
 
+mod metadata_card;
 mod tool_banner;
+mod video_entry;
+mod video_fetch;
 
 use crate::page::Page;
 use crate::settings_state::use_settings;
@@ -38,6 +41,7 @@ impl Component for DownloadsPage {
             ));
         }
         children.push(label().text("Downloads").font_size(24.).into_element());
+        children.push(video_entry::VideoEntry.into_element());
         children.push(label().text("Filename").font_size(16.).into_element());
         children.push(
             TemplateBuilder {

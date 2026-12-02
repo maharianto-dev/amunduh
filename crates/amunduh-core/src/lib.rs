@@ -12,6 +12,8 @@ pub mod settings;
 pub mod store;
 pub mod tool_version;
 pub mod tools;
+pub mod video_id;
+pub mod video_metadata;
 pub mod window;
 
 #[cfg(all(test, unix))]
