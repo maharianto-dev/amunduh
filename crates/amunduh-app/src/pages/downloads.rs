@@ -6,6 +6,8 @@ mod format_choice_form;
 mod format_select;
 mod metadata_card;
 mod run_panel;
+mod speed_graph;
+mod speed_readout;
 mod tool_banner;
 mod video_entry;
 mod video_fetch;

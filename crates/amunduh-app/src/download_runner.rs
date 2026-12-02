@@ -6,15 +6,14 @@ use std::rc::Rc;
 use amunduh_core::download::{Download, DownloadState, NewDownload, log_state_change, now_ms};
 use amunduh_core::download_run::cancel::{CancelReason, CancelToken};
 use amunduh_core::download_run::finish::{mark_finished, mark_started};
-use amunduh_core::download_run::parse::Progress;
 use amunduh_core::download_run::queue::RunQueue;
 use amunduh_core::download_run::runner::{RunEvent, RunOutcome, run_download};
-use amunduh_core::download_run::stage::Stage;
 use amunduh_core::runtime;
 use amunduh_core::store::Store;
 use freya::prelude::*;
 use tokio::sync::mpsc;
 
+use crate::active_run::{ActiveRun, attach_speed_summary};
 use crate::quit_guard::QuitGuard;
 use crate::toasts::Toasts;
 use crate::tools_state::ToolsState;
@@ -24,14 +23,6 @@ pub(crate) const NO_DATABASE: &str =
     "Downloads can't start because the database isn't open. See the log for details.";
 /// A queued Download failed to start because yt-dlp is no longer set up.
 pub(crate) const YTDLP_NOT_READY: &str = "yt-dlp isn't set up. Choose it in Settings.";
-
-/// The running Download and what yt-dlp reported last.
-#[derive(Debug, Clone, PartialEq)]
-pub(crate) struct ActiveRun {
-    pub(crate) download: Download,
-    pub(crate) stage: Option<Stage>,
-    pub(crate) progress: Option<Progress>,
-}
 
 /// App-wide runner handle; cheap to copy.
 #[derive(Clone, Copy, PartialEq)]
@@ -146,11 +137,7 @@ impl DownloadRunner {
         let mut cancel = self.cancel;
         *cancel.write() = Some(token.clone());
         let mut active = self.active;
-        *active.write() = Some(ActiveRun {
-            download: download.clone(),
-            stage: None,
-            progress: None,
-        });
+        *active.write() = Some(ActiveRun::new(download.clone(), now_ms()));
         self.quit_guard.peek().set_running(true);
 
         let runner = *self;
@@ -183,18 +170,16 @@ impl DownloadRunner {
             tracing::error!("run event arrived with no active download");
             return;
         };
-        match event {
-            RunEvent::Stage(stage) => {
-                run.stage = Some(stage);
-                run.progress = None;
-            }
-            RunEvent::Progress(progress) => run.progress = Some(progress),
-        }
+        run.apply(event, now_ms());
     }
 
     fn finish(&self, mut download: Download, outcome: RunOutcome) {
         let from = download.state;
-        mark_finished(&mut download, outcome, now_ms());
+        let finished_at = now_ms();
+        mark_finished(&mut download, outcome, finished_at);
+        if let Some(run) = self.active.peek().as_ref() {
+            attach_speed_summary(&mut download, run, finished_at);
+        }
         log_state_change(download.id, from, download.state, "run ended");
         if let Some(message) = &download.error_message {
             tracing::error!(download = download.id.0, %message, "download failed");

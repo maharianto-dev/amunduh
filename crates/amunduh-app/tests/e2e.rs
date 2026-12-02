@@ -12,6 +12,8 @@ mod settings_prefs;
 mod settings_tools;
 #[path = "e2e/shell.rs"]
 mod shell;
+#[path = "e2e/speed_panel.rs"]
+mod speed_panel;
 #[path = "e2e/startup.rs"]
 mod startup;
 #[path = "e2e/support.rs"]

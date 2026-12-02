@@ -4,6 +4,7 @@ use std::rc::Rc;
 
 use freya::prelude::*;
 
+mod active_run;
 mod app_context;
 mod download_runner;
 mod footer;

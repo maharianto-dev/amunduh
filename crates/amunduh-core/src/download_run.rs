@@ -6,4 +6,5 @@ pub mod finish;
 pub mod parse;
 pub mod queue;
 pub mod runner;
+pub mod speed;
 pub mod stage;
