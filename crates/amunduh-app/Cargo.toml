@@ -9,7 +9,7 @@ publish = false
 [dependencies]
 amunduh-core.workspace = true
 dark-light.workspace = true
-freya = { workspace = true, features = ["remote-asset"] }
+freya = { workspace = true, features = ["remote-asset", "plot"] }
 rfd.workspace = true
 tracing.workspace = true
 tokio.workspace = true

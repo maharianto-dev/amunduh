@@ -22,15 +22,15 @@ const ERROR_LINE: &str = "ERROR: [youtube] jNQXAC9IVRw: Requested format is not 
 const QUIT_PROMPT: &str = "A download is in progress. Quit and cancel it?";
 
 /// A running app with the video loaded, its Store, and the quit guard.
-struct Harness {
-    test: TestingRunner,
-    store: Rc<Store>,
-    quit_guard: QuitGuard,
+pub(super) struct Harness {
+    pub(super) test: TestingRunner,
+    pub(super) store: Rc<Store>,
+    pub(super) quit_guard: QuitGuard,
     _tools: FakeTools,
 }
 
 /// Fake yt-dlp + ffmpeg whose download replays `stdout`/`stderr`/`exit_code`; Downloads go to `download_dir`.
-fn launch(
+pub(super) fn launch(
     download_dir: &Path,
     stdout: &str,
     stderr: &str,
@@ -63,7 +63,7 @@ fn launch(
     }
 }
 
-fn click(test: &mut TestingRunner, text: &str) {
+pub(super) fn click(test: &mut TestingRunner, text: &str) {
     let point = label_center(test, text);
     test.click_cursor(point);
     test.sync_and_update();
