@@ -6,6 +6,8 @@ mod fake_tools;
 mod filename_template;
 #[path = "e2e/format_choice.rs"]
 mod format_choice;
+#[path = "e2e/queue.rs"]
+mod queue;
 #[path = "e2e/settings_prefs.rs"]
 mod settings_prefs;
 #[path = "e2e/settings_tools.rs"]

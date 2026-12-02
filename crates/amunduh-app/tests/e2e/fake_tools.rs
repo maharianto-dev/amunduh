@@ -191,6 +191,19 @@ impl FakeTools {
         exit_code: &str,
         delay_ms: Option<u64>,
     ) -> Self {
+        self.set_download(name, stdout, stderr, exit_code, delay_ms);
+        self
+    }
+
+    /// Replaces what the fake `name` replays for a download, from the next run on.
+    pub(crate) fn set_download(
+        &self,
+        name: &str,
+        stdout: &str,
+        stderr: &str,
+        exit_code: &str,
+        delay_ms: Option<u64>,
+    ) {
         let dir = self
             .root
             .path()
@@ -201,9 +214,11 @@ impl FakeTools {
         fs::write(dir.join("stdout.txt"), stdout).unwrap();
         fs::write(dir.join("stderr.txt"), stderr).unwrap();
         fs::write(dir.join("exit_code"), exit_code).unwrap();
-        if let Some(delay) = delay_ms {
-            fs::write(dir.join("line_delay_ms"), delay.to_string()).unwrap();
+        let delay_path = dir.join("line_delay_ms");
+        match delay_ms {
+            Some(delay) => fs::write(&delay_path, delay.to_string()).unwrap(),
+            None if delay_path.exists() => fs::remove_file(&delay_path).unwrap(),
+            None => {}
         }
-        self
     }
 }

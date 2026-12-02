@@ -1,4 +1,4 @@
-//! The order Downloads run in: one at a time, oldest first (spec §6).
+//! The order Downloads run in: one at a time, in the order they were chosen (spec §6, §7).
 
 use std::collections::VecDeque;
 
@@ -17,9 +17,34 @@ impl RunQueue {
         Self::default()
     }
 
-    /// Adds `download` behind the ones already waiting.
-    pub fn push(&mut self, download: Download) {
+    /// Adds `download` behind the ones already waiting, unless it is already
+    /// waiting or running. Returns whether it was added.
+    pub fn push(&mut self, download: Download) -> bool {
+        if self.running == Some(download.id) || self.is_waiting(download.id) {
+            return false;
+        }
         self.waiting.push_back(download);
+        true
+    }
+
+    /// Whether the Download `id` is waiting its turn.
+    pub fn is_waiting(&self, id: DownloadId) -> bool {
+        self.waiting.iter().any(|d| d.id == id)
+    }
+
+    /// Whether any Download is waiting its turn.
+    pub fn has_waiting(&self) -> bool {
+        !self.waiting.is_empty()
+    }
+
+    /// Takes the Download `id` out of the waiting line; the running one stays.
+    pub fn remove(&mut self, id: DownloadId) {
+        self.waiting.retain(|d| d.id != id);
+    }
+
+    /// Stop queue: nothing else starts; the running Download carries on.
+    pub fn clear_waiting(&mut self) {
+        self.waiting.clear();
     }
 
     /// The next Download to start, if nothing is running; from now on it counts as running.
@@ -108,5 +133,44 @@ mod tests {
         let mut q = RunQueue::new();
         assert_eq!(q.start_next(), None);
         assert_eq!(q.running(), None);
+    }
+
+    #[test]
+    fn pushing_a_waiting_or_running_download_again_is_ignored() {
+        let mut q = RunQueue::new();
+        assert!(q.push(download(1)));
+        assert!(q.push(download(2)));
+        assert!(!q.push(download(2)));
+        let first = q.start_next().expect("a Download to start");
+        assert_eq!(first.id, DownloadId(1));
+        assert!(!q.push(download(1)));
+        q.finish();
+        assert_eq!(q.start_next().map(|d| d.id), Some(DownloadId(2)));
+        q.finish();
+        assert_eq!(q.start_next(), None);
+    }
+
+    #[test]
+    fn removed_download_does_not_start() {
+        let mut q = RunQueue::new();
+        q.push(download(1));
+        q.push(download(2));
+        q.remove(DownloadId(1));
+        assert!(!q.is_waiting(DownloadId(1)));
+        assert_eq!(q.start_next().map(|d| d.id), Some(DownloadId(2)));
+    }
+
+    #[test]
+    fn clear_waiting_keeps_the_running_one() {
+        let mut q = RunQueue::new();
+        q.push(download(1));
+        q.push(download(2));
+        q.start_next().expect("a Download to start");
+        assert!(q.has_waiting());
+        q.clear_waiting();
+        assert!(!q.has_waiting());
+        assert_eq!(q.running(), Some(DownloadId(1)));
+        q.finish();
+        assert_eq!(q.start_next(), None);
     }
 }
