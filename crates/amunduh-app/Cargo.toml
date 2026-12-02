@@ -1,0 +1,17 @@
+[package]
+name = "amunduh-app"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+freya.workspace = true
+amunduh-core.workspace = true
+
+[dev-dependencies]
+freya-testing.workspace = true
+
+[lints]
+workspace = true
