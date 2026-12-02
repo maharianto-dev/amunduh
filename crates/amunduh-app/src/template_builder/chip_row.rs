@@ -40,8 +40,11 @@ pub(super) fn chip_row(
     let active = hovered == Some(len) && dragging.is_some();
     slots.push(drop_slot(parts, hover, len, active, end, on_edit));
     slots.push(ext_chip());
+    // Wraps, so long templates stay inside the page instead of running under the scrollbar.
     rect()
         .horizontal()
+        .width(Size::fill())
+        .content(Content::wrap_spacing(4.))
         .spacing(4.)
         .cross_align(Alignment::Center)
         .children(slots)

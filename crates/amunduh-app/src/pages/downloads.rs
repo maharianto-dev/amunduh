@@ -83,9 +83,9 @@ impl Component for DownloadsPage {
         }
         children.push(run_panel::RunPanel.into_element());
         children.push(queue_tab::QueueTab.into_element());
-        rect()
+        // Scrolls: with the Queue the page is taller than the smallest window (960×640).
+        ScrollView::new()
             .expanded()
-            .vertical()
             .spacing(8.)
             .children(children)
             .into_element()
