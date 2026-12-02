@@ -1,5 +1,9 @@
 //! Spawning external Tools.
 
+mod run;
+
+pub use run::{RunError, RunOutput, run_with_timeout};
+
 use std::path::Path;
 use std::process::{Command, Stdio};
 

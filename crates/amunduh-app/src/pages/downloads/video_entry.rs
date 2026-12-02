@@ -1,0 +1,85 @@
+use amunduh_core::tools::{Tool, ToolStatus};
+use freya::prelude::*;
+
+use super::metadata_card::metadata_card;
+use super::video_fetch::{FetchState, INVALID_INPUT, use_video_fetch};
+use crate::tools_state::use_tools;
+
+/// The URL input row: a text field plus a Fetch button, with the
+/// fetch result (error, loading, or Video Metadata card) below.
+#[derive(PartialEq)]
+pub(crate) struct VideoEntry;
+
+impl Component for VideoEntry {
+    fn render(&self) -> impl IntoElement {
+        let tools = use_tools();
+        let ytdlp = match tools.status(Tool::YtDlp) {
+            ToolStatus::Ready { path, .. } => Some(path),
+            _ => None,
+        };
+        let ytdlp_ready = ytdlp.is_some();
+        let fetch = use_video_fetch();
+        let text = use_state(String::new);
+        let current = fetch.current();
+
+        let submit = move |value: String| {
+            if let Some(path) = ytdlp.as_ref() {
+                fetch.submit(&value, path.clone());
+            }
+        };
+
+        let mut children: Vec<Element> = Vec::new();
+        children.push(
+            rect()
+                .horizontal()
+                .spacing(8.)
+                .cross_align(Alignment::Center)
+                .child(
+                    Input::new(text)
+                        .placeholder("Paste a YouTube link or video ID")
+                        .width(Size::fill())
+                        .enabled(ytdlp_ready)
+                        .on_submit(submit.clone()),
+                )
+                .child(
+                    Button::new()
+                        .enabled(ytdlp_ready && !matches!(current, FetchState::Loading))
+                        .on_press(move |_| submit(text.peek().clone()))
+                        .child("Fetch"),
+                )
+                .into_element(),
+        );
+        match current {
+            FetchState::Idle => {}
+            FetchState::Invalid => {
+                children.push(error_label(INVALID_INPUT));
+            }
+            FetchState::Loading => {
+                children.push(label().text("Fetching video details…").into_element());
+            }
+            FetchState::Failed(msg) => {
+                children.push(error_label(&msg));
+            }
+            FetchState::Loaded(meta) => {
+                children.push(metadata_card(&meta));
+            }
+        }
+        rect()
+            .vertical()
+            .spacing(8.)
+            .children(children)
+            .into_element()
+    }
+}
+
+/// The color of error text under the URL input.
+const ERROR_TEXT: (u8, u8, u8) = (255, 140, 140);
+
+/// The error label shown under the URL input.
+fn error_label(text: &str) -> Element {
+    label()
+        .text(text.to_owned())
+        .font_size(16.)
+        .color(ERROR_TEXT)
+        .into_element()
+}

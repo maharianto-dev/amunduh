@@ -160,4 +160,25 @@ impl FakeTools {
 
         bin
     }
+
+    /// Sets what the fake `name` (installed with `with_tool`/`add_tool`) replays for `-J`.
+    pub(crate) fn with_metadata(
+        self,
+        name: &str,
+        stdout: &str,
+        stderr: &str,
+        exit_code: &str,
+    ) -> Self {
+        let metadata_dir = self
+            .root
+            .path()
+            .join("scenarios")
+            .join(name)
+            .join("metadata");
+        fs::create_dir_all(&metadata_dir).unwrap();
+        fs::write(metadata_dir.join("stdout.txt"), stdout).unwrap();
+        fs::write(metadata_dir.join("stderr.txt"), stderr).unwrap();
+        fs::write(metadata_dir.join("exit_code"), exit_code).unwrap();
+        self
+    }
 }
