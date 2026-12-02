@@ -25,7 +25,7 @@ A missing/unreadable required file or a bad integer prints an error naming the f
 
 ## Env vars
 
-- `FAKE_YTDLP_SCENARIO` (required): path to the scenario directory. Unset → `fake-yt-dlp: FAKE_YTDLP_SCENARIO is not set` on stderr, exit code 2.
+- `FAKE_YTDLP_SCENARIO` (optional): path to the scenario directory. If unset, the binary falls back to a sidecar file next to the executable named `<exe file name>.scenario` — e.g. `/tmp/x/yt-dlp.scenario`, or `yt-dlp.exe.scenario` on Windows — and uses its contents (trimmed of surrounding whitespace) as the path. This is how copies renamed to `yt-dlp` / `ffmpeg` find their scenario when spawned without env vars. If neither is available → `fake-yt-dlp: FAKE_YTDLP_SCENARIO is not set and no sidecar <path> exists` on stderr, exit code 2.
 - `FAKE_YTDLP_ARGS_LOG` (optional): if set, each invocation appends one line to that file before replaying — its args (excluding argv[0]) as a JSON array followed by `\n`.
 
 ## Mode selection from args

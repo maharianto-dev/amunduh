@@ -9,6 +9,7 @@ publish = false
 [dependencies]
 amunduh-core.workspace = true
 freya.workspace = true
+rfd.workspace = true
 tracing.workspace = true
 
 [dev-dependencies]

@@ -5,6 +5,12 @@ pub mod format;
 pub mod logging;
 pub mod parse;
 pub mod paths;
+pub mod process;
 pub mod settings;
 pub mod store;
+pub mod tool_version;
+pub mod tools;
 pub mod window;
+
+#[cfg(all(test, unix))]
+mod test_support;

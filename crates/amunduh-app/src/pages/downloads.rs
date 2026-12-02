@@ -1,16 +1,47 @@
 use freya::prelude::*;
 
-/// Placeholder downloads page shown until the real download UI lands.
-pub(crate) fn downloads_page() -> Element {
-    rect()
-        .expanded()
-        .vertical()
-        .spacing(8.)
-        .children([
-            label().text("Downloads").font_size(24.).into_element(),
+mod tool_banner;
+
+use crate::page::Page;
+use crate::tools_state::use_tools;
+
+/// The Downloads page; Tool banners on top (spec §2), then the download UI (placeholder for now).
+#[derive(PartialEq)]
+pub(crate) struct DownloadsPage {
+    pub(crate) page: State<Page>,
+}
+
+impl Component for DownloadsPage {
+    fn render(&self) -> impl IntoElement {
+        let tools = use_tools();
+        let mut children: Vec<Element> = Vec::new();
+        if !tools.can_download() {
+            children.push(tool_banner::tool_banner(
+                tool_banner::BannerKind::Blocking,
+                tool_banner::YTDLP_MISSING,
+                "Set up yt-dlp",
+                self.page,
+            ));
+        }
+        if !tools.can_merge() {
+            children.push(tool_banner::tool_banner(
+                tool_banner::BannerKind::Warning,
+                tool_banner::FFMPEG_MISSING,
+                "Set up ffmpeg",
+                self.page,
+            ));
+        }
+        children.push(label().text("Downloads").font_size(24.).into_element());
+        children.push(
             label()
                 .text("Your downloads will appear here.")
                 .into_element(),
-        ])
-        .into_element()
+        );
+        rect()
+            .expanded()
+            .vertical()
+            .spacing(8.)
+            .children(children)
+            .into_element()
+    }
 }

@@ -1,3 +1,6 @@
+use std::ffi::OsString;
+use std::rc::Rc;
+
 use freya::prelude::*;
 
 mod app_context;
@@ -8,9 +11,13 @@ mod pages;
 mod sidebar;
 pub mod startup;
 mod toasts;
+mod tool_actions;
+mod tool_env;
+mod tools_state;
 
 pub use app_context::AppContext;
 pub use toasts::{ToastStack, Toasts, use_init_toasts, use_toasts};
+pub use tool_env::{PickTool, ToolEnv};
 
 use crate::app_context::use_startup_effects;
 use crate::footer::footer;
@@ -23,6 +30,7 @@ use amunduh_core::window::DEFAULT_WINDOW_SIZE;
 pub fn app_with(ctx: AppContext) -> impl IntoElement {
     let page = use_state(|| Page::Downloads);
     let toasts = use_init_toasts();
+    crate::tools_state::use_init_tools(ctx.tool_env());
     use_startup_effects(&ctx, toasts);
 
     rect()
@@ -43,7 +51,7 @@ pub fn app_with(ctx: AppContext) -> impl IntoElement {
                     rect()
                         .expanded()
                         .padding(24.)
-                        .child(page_view(page()))
+                        .child(page_view(page))
                         .into_element(),
                 ])
                 .into_element(),
@@ -54,5 +62,6 @@ pub fn app_with(ctx: AppContext) -> impl IntoElement {
 
 /// Root element with no startup problems; used by tests.
 pub fn app() -> impl IntoElement {
-    app_with(AppContext::new(Vec::new(), DEFAULT_WINDOW_SIZE))
+    let tools = ToolEnv::new(None, OsString::new(), Rc::new(|_| None));
+    app_with(AppContext::new(Vec::new(), DEFAULT_WINDOW_SIZE, tools))
 }

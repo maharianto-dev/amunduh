@@ -1,6 +1,15 @@
+use std::ffi::OsString;
+use std::rc::Rc;
+
+use amunduh_app::ToolEnv;
 use freya::prelude::*;
 use freya_testing::TestingNode;
 use freya_testing::prelude::*;
+
+/// A ToolEnv with no Store and an empty search path, so Auto-Detect finds nothing.
+pub(crate) fn no_tools() -> ToolEnv {
+    ToolEnv::new(None, OsString::new(), Rc::new(|_| None))
+}
 
 /// Launches the given app function in a 1000x700 test window and syncs once.
 pub(crate) fn launch_app_with<F, E>(app: F) -> TestingRunner
@@ -47,4 +56,14 @@ pub(crate) fn label_top_left(test: &TestingRunner, text: &str) -> (f64, f64) {
 /// Returns whether a label with the given text exists in the tree.
 pub(crate) fn label_exists(test: &TestingRunner, text: &str) -> bool {
     find_label(test, text).is_some()
+}
+
+/// Returns whether any label's text contains `needle`.
+pub(crate) fn label_containing(test: &TestingRunner, needle: &str) -> bool {
+    test.find(|node, element| {
+        Label::try_downcast(element)
+            .filter(|l| l.text.contains(needle))
+            .map(|_| node)
+    })
+    .is_some()
 }

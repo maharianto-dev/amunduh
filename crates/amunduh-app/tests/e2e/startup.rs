@@ -3,7 +3,7 @@ use amunduh_app::{AppContext, app_with};
 use amunduh_core::paths::AppDirs;
 use amunduh_core::window::{DEFAULT_WINDOW_SIZE, WindowSize};
 
-use super::support::{label_exists, launch_app_with};
+use super::support::{label_exists, launch_app_with, no_tools};
 
 #[test]
 fn database_failure_shows_error_toast_and_is_logged() {
@@ -16,7 +16,7 @@ fn database_failure_shows_error_toast_and_is_logged() {
     assert!(startup.store.is_none());
     assert!(startup.problems.iter().any(|p| p == DB_OPEN_FAILED));
 
-    let ctx = AppContext::new(startup.problems.clone(), startup.window_size);
+    let ctx = AppContext::new(startup.problems.clone(), startup.window_size, no_tools());
     let test = launch_app_with(move || app_with(ctx.clone()));
     assert!(label_exists(&test, DB_OPEN_FAILED));
     assert!(label_exists(&test, "Your downloads will appear here."));
@@ -29,7 +29,7 @@ fn database_failure_shows_error_toast_and_is_logged() {
 
 #[test]
 fn window_size_is_tracked_from_the_window() {
-    let ctx = AppContext::new(Vec::new(), DEFAULT_WINDOW_SIZE);
+    let ctx = AppContext::new(Vec::new(), DEFAULT_WINDOW_SIZE, no_tools());
     let tracked = ctx.window_size();
     let _test = launch_app_with(move || app_with(ctx.clone()));
 

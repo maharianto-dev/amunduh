@@ -1,10 +1,11 @@
-//! SQLite persistence for Settings, Downloads and the window size.
+//! SQLite persistence for Settings, Downloads, Tool Paths and the window size.
 mod download_row;
 mod downloads;
 mod error;
 mod format_columns;
 mod migrations;
 mod settings;
+mod tool_paths;
 mod window;
 
 use std::path::Path;

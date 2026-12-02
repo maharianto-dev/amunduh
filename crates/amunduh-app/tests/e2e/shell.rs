@@ -13,7 +13,7 @@ fn navigating_to_settings_and_back_keeps_footer() {
     test.click_cursor((x, y));
     test.sync_and_update();
 
-    assert!(label_exists(&test, "Settings will appear here."));
+    assert!(label_exists(&test, "Tools"));
     assert!(!label_exists(&test, "Your downloads will appear here."));
     assert!(label_exists(&test, "Created by maharianto · 2026"));
 
@@ -23,6 +23,6 @@ fn navigating_to_settings_and_back_keeps_footer() {
     test.sync_and_update();
 
     assert!(label_exists(&test, "Your downloads will appear here."));
-    assert!(!label_exists(&test, "Settings will appear here."));
+    assert!(!label_exists(&test, "Tools"));
     assert!(label_exists(&test, "Created by maharianto · 2026"));
 }
