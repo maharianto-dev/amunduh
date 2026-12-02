@@ -5,20 +5,24 @@ use amunduh_core::window::WindowSize;
 use freya::prelude::*;
 
 use crate::Toasts;
+use crate::tool_env::ToolEnv;
 
 /// Data the root component needs from startup.
 #[derive(Clone, Debug)]
 pub struct AppContext {
     problems: Rc<[String]>,
     window_size: Rc<Cell<WindowSize>>,
+    tools: ToolEnv,
 }
 
 impl AppContext {
-    /// `problems` become error toasts; `window_size` is the size the window opens with.
-    pub fn new(problems: Vec<String>, window_size: WindowSize) -> Self {
+    /// `problems` become error toasts; `window_size` is the size the window opens with;
+    /// `tools` feeds Tool detection.
+    pub fn new(problems: Vec<String>, window_size: WindowSize, tools: ToolEnv) -> Self {
         Self {
             problems: problems.into(),
             window_size: Rc::new(Cell::new(window_size)),
+            tools,
         }
     }
 
@@ -29,6 +33,11 @@ impl AppContext {
 
     pub(crate) fn problems(&self) -> Rc<[String]> {
         Rc::clone(&self.problems)
+    }
+
+    /// The environment Tool detection uses: Store, search PATH and picker.
+    pub fn tool_env(&self) -> ToolEnv {
+        self.tools.clone()
     }
 }
 

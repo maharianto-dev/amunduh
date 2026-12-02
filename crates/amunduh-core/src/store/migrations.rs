@@ -20,7 +20,9 @@ CREATE TABLE downloads (
   created_at_ms INTEGER NOT NULL, updated_at_ms INTEGER NOT NULL, finished_at_ms INTEGER
 );";
 
-const MIGRATION_LIST: &[M<'_>] = &[M::up(INITIAL_SCHEMA)];
+const TOOL_PATHS: &str = "CREATE TABLE tool_paths (tool TEXT PRIMARY KEY, path TEXT NOT NULL);";
+
+const MIGRATION_LIST: &[M<'_>] = &[M::up(INITIAL_SCHEMA), M::up(TOOL_PATHS)];
 
 /// All schema migrations, oldest first.
 pub(crate) const MIGRATIONS: Migrations<'_> = Migrations::from_slice(MIGRATION_LIST);

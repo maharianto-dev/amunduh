@@ -17,10 +17,12 @@ thiserror = "2.0.21"
 tracing = "0.1.44"
 tracing-appender = "0.2.5"
 tracing-subscriber = { version = "0.3.23", default-features = false, features = ["fmt", "std"] }
+which = "8.0.6"
 rusqlite = { version = "0.43.0", features = ["bundled"] }
 rusqlite_migration = "2.9.0"
 freya = "0.5.4"
 freya-testing = "0.5.4"
+rfd = "0.17.2"
 amunduh-core = { path = "crates/amunduh-core" }
 
 [workspace.lints.rust]

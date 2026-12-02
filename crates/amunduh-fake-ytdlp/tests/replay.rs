@@ -41,6 +41,36 @@ fn version_mode_replays_stdout_and_exit_code() {
 }
 
 #[test]
+fn sidecar_scenario_is_used_when_env_unset() {
+    let tmp = tempfile::tempdir().unwrap();
+    let scenario_dir = tmp.path().join("scenario");
+    fs::create_dir_all(&scenario_dir).unwrap();
+    write_fixture(&scenario_dir, "version", "2026.11.01\n", "", "0", None);
+
+    // Copy the binary under a different name next to a sidecar file; on unix
+    // fs::copy preserves the exec bit, and keeping EXE_SUFFIX keeps it runnable on Windows.
+    let exe_path = tmp
+        .path()
+        .join(format!("yt-dlp{}", std::env::consts::EXE_SUFFIX));
+    fs::copy(env!("CARGO_BIN_EXE_fake-yt-dlp"), &exe_path).unwrap();
+
+    // Sidecar name is the full file name (incl. any extension) plus ".scenario".
+    let mut sidecar_name = exe_path.file_name().unwrap().to_os_string();
+    sidecar_name.push(".scenario");
+    let sidecar_path = tmp.path().join(sidecar_name);
+    fs::write(&sidecar_path, format!("{}\n", scenario_dir.display())).unwrap();
+
+    let output = Command::new(&exe_path)
+        .env_remove("FAKE_YTDLP_SCENARIO")
+        .env_remove("FAKE_YTDLP_ARGS_LOG")
+        .arg("--version")
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(0));
+    assert_eq!(output.stdout, b"2026.11.01\n");
+}
+
+#[test]
 fn metadata_mode_replays_stderr_and_failure_code() {
     let tmp = tempfile::tempdir().unwrap();
     write_fixture(
