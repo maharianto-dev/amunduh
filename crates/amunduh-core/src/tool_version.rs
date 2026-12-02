@@ -67,20 +67,21 @@ pub fn check_version(path: &Path) -> Result<String, ToolError> {
 /// Like [`check_version`] but with an explicit timeout; a binary that does not
 /// exit within `timeout` is killed and reported as [`ToolError::TimedOut`].
 pub(crate) fn check_version_within(path: &Path, timeout: Duration) -> Result<String, ToolError> {
-    let output = run_with_timeout(path, &["--version"], timeout).map_err(|err| match err {
-        RunError::Spawn { source, .. } => ToolError::Spawn {
-            path: path.to_path_buf(),
-            source,
-        },
-        RunError::TimedOut { timeout, .. } => ToolError::TimedOut {
-            path: path.to_path_buf(),
-            timeout,
-        },
-        RunError::Read { source, .. } => ToolError::Read {
-            path: path.to_path_buf(),
-            source,
-        },
-    })?;
+    let output = crate::runtime::block_on(run_with_timeout(path, &["--version"], timeout))
+        .map_err(|err| match err {
+            RunError::Spawn { source, .. } => ToolError::Spawn {
+                path: path.to_path_buf(),
+                source,
+            },
+            RunError::TimedOut { timeout, .. } => ToolError::TimedOut {
+                path: path.to_path_buf(),
+                timeout,
+            },
+            RunError::Read { source, .. } => ToolError::Read {
+                path: path.to_path_buf(),
+                source,
+            },
+        })?;
 
     if !output.status.success() {
         return Err(ToolError::Failed {

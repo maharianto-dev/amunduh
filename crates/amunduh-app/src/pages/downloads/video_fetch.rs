@@ -1,11 +1,12 @@
 //! Video fetch state for the URL input.
 //!
 //! Validates the user's input into a Video ID and, on success, fetches the
-//! Video Metadata with yt-dlp on a background thread. Exposes the fetch as
-//! [`FetchState`]: `Idle`, `Invalid`, `Loading`, `Loaded`, or `Failed`.
+//! Video Metadata with yt-dlp on the shared tokio runtime. Exposes the fetch
+//! as [`FetchState`]: `Idle`, `Invalid`, `Loading`, `Loaded`, or `Failed`.
 
 use std::path::PathBuf;
 
+use amunduh_core::runtime;
 use amunduh_core::video_id;
 use amunduh_core::video_metadata::{VideoMetadata, fetch};
 use freya::prelude::*;
@@ -63,15 +64,20 @@ impl VideoFetch {
 
         let fetch_id = id.clone();
         spawn_in_window(async move {
-            let result = thread(move || fetch(&ytdlp, &fetch_id)).await;
+            // yt-dlp runs on the shared tokio runtime; Freya only awaits the handle.
+            let joined = runtime::spawn(async move { fetch(&ytdlp, &fetch_id).await }).await;
             if *request.peek() != this_request {
                 return;
             }
-            match result {
-                Ok(meta) => *state.write() = FetchState::Loaded(meta),
-                Err(err) => {
+            match joined {
+                Ok(Ok(meta)) => *state.write() = FetchState::Loaded(meta),
+                Ok(Err(err)) => {
                     tracing::error!("fetching Video Metadata for {id} failed: {err}");
                     *state.write() = FetchState::Failed(err.to_string());
+                }
+                Err(join_err) => {
+                    tracing::error!("fetching Video Metadata for {id} crashed: {join_err}");
+                    *state.write() = FetchState::Failed(join_err.to_string());
                 }
             }
         });

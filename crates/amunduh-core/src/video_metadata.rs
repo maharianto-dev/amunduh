@@ -15,7 +15,7 @@ pub struct VideoMetadata {
     pub id: String,
     /// The video's title.
     pub title: String,
-    /// The channel that published the video.
+    /// The channel that published the video, from `channel`, or `uploader` when yt-dlp omits it.
     pub channel: String,
     /// Duration in seconds, rounded; `None` for live streams.
     pub duration_secs: Option<u64>,
@@ -63,16 +63,27 @@ pub struct SpecificFormat {
 
 /// Error raised when yt-dlp's JSON output can't be read.
 #[derive(Debug, thiserror::Error)]
-#[error("couldn't read yt-dlp's video metadata: {0}")]
-pub struct MetadataError(#[from] serde_json::Error);
+pub enum MetadataError {
+    /// The JSON didn't match the expected shape.
+    #[error("couldn't read yt-dlp's video metadata: {0}")]
+    Json(#[from] serde_json::Error),
+    /// Neither `channel` nor `uploader` was present.
+    #[error("yt-dlp's video metadata has no channel or uploader")]
+    NoChannel,
+}
 
 /// Parse `yt-dlp -J` output into a VideoMetadata.
 pub fn parse(json: &str) -> Result<VideoMetadata, MetadataError> {
     let raw: RawVideo = serde_json::from_str(json)?;
+    // On YouTube, uploader is the channel's name; yt-dlp sometimes omits channel.
+    let channel = raw
+        .channel
+        .or(raw.uploader)
+        .ok_or(MetadataError::NoChannel)?;
     Ok(VideoMetadata {
         id: raw.id,
         title: raw.title,
-        channel: raw.channel,
+        channel,
         duration_secs: raw.duration.map(|secs| secs.round() as u64),
         thumbnail_url: raw.thumbnail,
         formats: raw
@@ -98,7 +109,8 @@ pub fn format_duration(secs: u64) -> String {
 struct RawVideo {
     id: String,
     title: String,
-    channel: String,
+    channel: Option<String>,
+    uploader: Option<String>,
     duration: Option<f64>,
     thumbnail: Option<String>,
     formats: Vec<RawFormat>,
@@ -185,5 +197,43 @@ mod tests {
         assert_eq!(meta.formats.len(), 1);
         assert_eq!(meta.formats[0].id, "139");
         assert_eq!(meta.formats[0].kind, FormatKind::AudioOnly);
+    }
+
+    #[test]
+    fn channel_falls_back_to_uploader() {
+        let json = r#"{
+            "id": "abc",
+            "title": "t",
+            "uploader": "u",
+            "duration": 1.0,
+            "formats": []
+        }"#;
+        let meta = parse(json).expect("parses");
+        assert_eq!(meta.channel, "u");
+    }
+
+    #[test]
+    fn channel_prefers_channel_over_uploader() {
+        let json = r#"{
+            "id": "abc",
+            "title": "t",
+            "channel": "c",
+            "uploader": "u",
+            "duration": 1.0,
+            "formats": []
+        }"#;
+        let meta = parse(json).expect("parses");
+        assert_eq!(meta.channel, "c");
+    }
+
+    #[test]
+    fn missing_channel_and_uploader_is_an_error() {
+        let json = r#"{
+            "id": "abc",
+            "title": "t",
+            "duration": 1.0,
+            "formats": []
+        }"#;
+        assert!(matches!(parse(json), Err(MetadataError::NoChannel)));
     }
 }

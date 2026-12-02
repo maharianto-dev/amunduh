@@ -27,20 +27,20 @@ pub enum FetchError {
     Parse(#[from] MetadataError),
 }
 
-/// Runs `yt-dlp -J --no-playlist -- https://www.youtube.com/watch?v=<id>` and parses the result.
-pub fn fetch(ytdlp: &Path, id: &VideoId) -> Result<VideoMetadata, FetchError> {
-    fetch_within(ytdlp, id, FETCH_TIMEOUT)
+/// Asynchronously runs `yt-dlp -J --no-playlist -- https://www.youtube.com/watch?v=<id>` and parses the result.
+pub async fn fetch(ytdlp: &Path, id: &VideoId) -> Result<VideoMetadata, FetchError> {
+    fetch_within(ytdlp, id, FETCH_TIMEOUT).await
 }
 
-/// Runs yt-dlp with an explicit timeout and parses its output.
-pub(crate) fn fetch_within(
+/// Asynchronously runs yt-dlp with an explicit timeout and parses its output.
+pub(crate) async fn fetch_within(
     ytdlp: &Path,
     id: &VideoId,
     timeout: Duration,
 ) -> Result<VideoMetadata, FetchError> {
     let url = format!("https://www.youtube.com/watch?v={}", id.as_str());
     let args = ["-J", "--no-playlist", "--", &url];
-    let out = run_with_timeout(ytdlp, &args, timeout)?;
+    let out = run_with_timeout(ytdlp, &args, timeout).await?;
     if !out.status.success() {
         return Err(FetchError::Failed {
             message: failure_message(&out),
@@ -88,7 +88,7 @@ mod tests {
         let _lock = exec_lock();
         let dir = tempfile::tempdir().unwrap();
         let ytdlp = script(dir.path(), "ytdlp", &format!("cat '{FIXTURE}'"));
-        let meta = fetch(&ytdlp, &id()).unwrap();
+        let meta = crate::runtime::block_on(fetch(&ytdlp, &id())).unwrap();
         assert_eq!(meta.title, "Me at the zoo");
     }
 
@@ -102,7 +102,7 @@ mod tests {
             args_file.display()
         );
         let ytdlp = script(dir.path(), "ytdlp", &body);
-        fetch(&ytdlp, &id()).unwrap();
+        crate::runtime::block_on(fetch(&ytdlp, &id())).unwrap();
         let args_text = fs::read_to_string(&args_file).unwrap();
         let args: Vec<&str> = args_text.lines().collect();
         assert_eq!(
@@ -125,7 +125,7 @@ mod tests {
             "ytdlp",
             "echo 'WARNING: slow' >&2; echo 'ERROR: [youtube] jNQXAC9IVRw: Private video' >&2; exit 1",
         );
-        match fetch(&ytdlp, &id()).unwrap_err() {
+        match crate::runtime::block_on(fetch(&ytdlp, &id())).unwrap_err() {
             FetchError::Failed { message } => {
                 assert_eq!(message, "ERROR: [youtube] jNQXAC9IVRw: Private video")
             }
@@ -138,7 +138,7 @@ mod tests {
         let _lock = exec_lock();
         let dir = tempfile::tempdir().unwrap();
         let ytdlp = script(dir.path(), "ytdlp", "exit 2");
-        match fetch(&ytdlp, &id()).unwrap_err() {
+        match crate::runtime::block_on(fetch(&ytdlp, &id())).unwrap_err() {
             FetchError::Failed { message } => assert!(message.starts_with("yt-dlp exited with")),
             other => panic!("unexpected error: {other:?}"),
         }
@@ -150,7 +150,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let ytdlp = script(dir.path(), "ytdlp", "echo 'not json'");
         assert!(matches!(
-            fetch(&ytdlp, &id()).unwrap_err(),
+            crate::runtime::block_on(fetch(&ytdlp, &id())).unwrap_err(),
             FetchError::Parse(_)
         ));
     }
@@ -160,7 +160,8 @@ mod tests {
         let _lock = exec_lock();
         let dir = tempfile::tempdir().unwrap();
         let ytdlp = script(dir.path(), "ytdlp", "sleep 30");
-        let err = fetch_within(&ytdlp, &id(), Duration::from_millis(300)).unwrap_err();
+        let err = crate::runtime::block_on(fetch_within(&ytdlp, &id(), Duration::from_millis(300)))
+            .unwrap_err();
         assert!(matches!(err, FetchError::Run(RunError::TimedOut { .. })));
     }
 }

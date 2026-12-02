@@ -1,9 +1,8 @@
 //! Running a Tool binary with a timeout.
 
-use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 /// Captured result of a finished process.
 #[derive(Debug)]
@@ -19,7 +18,7 @@ pub struct RunOutput {
 /// Errors from running a process with a timeout.
 #[derive(Debug, thiserror::Error)]
 pub enum RunError {
-    /// The process could not be spawned (or waited on).
+    /// The process could not be spawned.
     #[error("couldn't run {}: {source}", program.display())]
     Spawn {
         /// Path of the binary that was attempted.
@@ -47,91 +46,50 @@ pub enum RunError {
     },
 }
 
-/// Runs `program args...` (via `super::tool_command`, stdout/stderr piped), reading both pipes on
-/// threads; kills and reaps the process if it doesn't exit within `timeout`.
+/// Runs `program args...` (via `super::tool_command`, stdout/stderr piped).
+/// Kills the process if it doesn't exit within `timeout`, via `kill_on_drop`.
 /// Does NOT check the exit status: callers decide what a non-zero status means.
-pub fn run_with_timeout(
+pub async fn run_with_timeout(
     program: &Path,
     args: &[&str],
     timeout: Duration,
 ) -> Result<RunOutput, RunError> {
-    let mut child = super::tool_command(program)
+    let mut command = tokio::process::Command::from(super::tool_command(program));
+    command
         .args(args)
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
-        .spawn()
-        .map_err(|source| RunError::Spawn {
-            program: program.to_path_buf(),
-            source,
-        })?;
-
-    // Read the pipes on separate threads so a full pipe buffer can never
-    // deadlock while we wait for the process to exit.
-    let mut stdout_pipe = child.stdout.take().expect("stdout is piped");
-    let mut stderr_pipe = child.stderr.take().expect("stderr is piped");
-    let stdout_thread = std::thread::spawn(move || -> std::io::Result<Vec<u8>> {
-        let mut buf = Vec::new();
-        stdout_pipe.read_to_end(&mut buf)?;
-        Ok(buf)
-    });
-    let stderr_thread = std::thread::spawn(move || -> std::io::Result<Vec<u8>> {
-        let mut buf = Vec::new();
-        stderr_pipe.read_to_end(&mut buf)?;
-        Ok(buf)
-    });
-
-    // Poll for exit until the deadline.
-    let deadline = Instant::now() + timeout;
-    let status = loop {
-        match child.try_wait() {
-            Ok(Some(status)) => break status,
-            Ok(None) => {}
-            Err(source) => {
-                return Err(RunError::Spawn {
-                    program: program.to_path_buf(),
-                    source,
-                });
-            }
+        // Dropping the child on timeout kills it; tokio reaps it in the background.
+        .kill_on_drop(true);
+    let child = command.spawn().map_err(|source| RunError::Spawn {
+        program: program.to_path_buf(),
+        source,
+    })?;
+    // wait_with_output reads both pipes while waiting, so a full pipe can't deadlock.
+    let output = match tokio::time::timeout(timeout, child.wait_with_output()).await {
+        Ok(Ok(output)) => output,
+        Ok(Err(source)) => {
+            return Err(RunError::Read {
+                program: program.to_path_buf(),
+                source,
+            });
         }
-        if Instant::now() >= deadline {
-            // The process hung; kill it and report the timeout.
-            if let Err(err) = child.kill() {
-                tracing::warn!("failed to kill hung process {}: {err}", program.display());
-            }
-            if let Err(err) = child.wait() {
-                tracing::warn!("failed to reap killed process {}: {err}", program.display());
-            }
+        Err(_elapsed) => {
+            tracing::warn!(
+                "{} didn't finish within {} seconds; killed",
+                program.display(),
+                timeout.as_secs()
+            );
             return Err(RunError::TimedOut {
                 program: program.to_path_buf(),
                 timeout,
             });
         }
-        std::thread::sleep(Duration::from_millis(20));
     };
-
-    let stdout = match stdout_thread.join().expect("reader thread panicked") {
-        Ok(buf) => buf,
-        Err(source) => {
-            return Err(RunError::Read {
-                program: program.to_path_buf(),
-                source,
-            });
-        }
-    };
-    let stderr = match stderr_thread.join().expect("reader thread panicked") {
-        Ok(buf) => buf,
-        Err(source) => {
-            return Err(RunError::Read {
-                program: program.to_path_buf(),
-                source,
-            });
-        }
-    };
-
     Ok(RunOutput {
-        status,
-        stdout,
-        stderr,
+        status: output.status,
+        stdout: output.stdout,
+        stderr: output.stderr,
     })
 }
 
@@ -146,7 +104,8 @@ mod tests {
         let _lock = exec_lock();
         let dir = TempDir::new().unwrap();
         let bin = script(dir.path(), "tool", "echo out; echo err >&2; exit 4");
-        let output = run_with_timeout(&bin, &[], Duration::from_secs(10)).unwrap();
+        let output =
+            crate::runtime::block_on(run_with_timeout(&bin, &[], Duration::from_secs(10))).unwrap();
         assert_eq!(output.stdout, b"out\n");
         assert_eq!(output.stderr, b"err\n");
         assert_eq!(output.status.code(), Some(4));
@@ -158,9 +117,24 @@ mod tests {
         let dir = TempDir::new().unwrap();
         let bin = script(dir.path(), "tool", "sleep 30");
         let timeout = Duration::from_millis(300);
-        match run_with_timeout(&bin, &[], timeout).unwrap_err() {
+        match crate::runtime::block_on(run_with_timeout(&bin, &[], timeout)).unwrap_err() {
             RunError::TimedOut { timeout: got, .. } => assert_eq!(got, timeout),
             other => panic!("expected TimedOut, got {other:?}"),
         }
+    }
+
+    #[test]
+    fn kill_does_not_wait_for_child() {
+        let _lock = exec_lock();
+        let dir = TempDir::new().unwrap();
+        let bin = script(dir.path(), "tool", "sleep 30");
+        let started = std::time::Instant::now();
+        let err = crate::runtime::block_on(run_with_timeout(&bin, &[], Duration::from_millis(300)))
+            .unwrap_err();
+        assert!(matches!(err, RunError::TimedOut { .. }));
+        assert!(
+            started.elapsed() < Duration::from_secs(5),
+            "killing the child should not wait for it to finish"
+        );
     }
 }
