@@ -18,6 +18,8 @@ use crate::quit_guard::QuitGuard;
 use crate::toasts::Toasts;
 use crate::tools_state::ToolsState;
 
+mod queue_actions;
+
 /// Shown when Download now is pressed but the database couldn't be opened at startup.
 pub(crate) const NO_DATABASE: &str =
     "Downloads can't start because the database isn't open. See the log for details.";
@@ -28,6 +30,8 @@ pub(crate) const YTDLP_NOT_READY: &str = "yt-dlp isn't set up. Choose it in Sett
 #[derive(Clone, Copy, PartialEq)]
 pub(crate) struct DownloadRunner {
     queue: State<RunQueue>,
+    /// The Downloads in the Queue, oldest first.
+    queue_rows: State<Vec<Download>>,
     active: State<Option<ActiveRun>>,
     last_finished: State<Option<Download>>,
     cancel: State<Option<CancelToken>>,
@@ -57,23 +61,21 @@ impl DownloadRunner {
 
     /// Saves `new` as Queued, then starts it, or lets it wait its turn.
     pub(crate) fn download_now(&self, new: NewDownload) {
-        let Some(store) = self.store.peek().clone() else {
-            tracing::error!("Download now pressed but the database isn't open");
-            self.toasts.push_error(NO_DATABASE);
-            return;
-        };
-        let download = match store.add_download(&new, now_ms()) {
-            Ok(download) => download,
-            Err(e) => {
-                tracing::error!(error = %e, "could not save the new download");
-                self.toasts
-                    .push_error(format!("Couldn't save the download ({e})."));
-                return;
-            }
-        };
-        tracing::info!(download = download.id.0, title = %download.title, state = "queued", "download created");
+        if let Some(download) = self.create(&new) {
+            self.enqueue(download);
+        }
+    }
+
+    /// Puts `download` in line to run and starts it if nothing is running.
+    fn enqueue(&self, download: Download) {
+        let id = download.id;
         let mut queue = self.queue;
-        queue.write().push(download);
+        if !queue.write().push(download) {
+            tracing::info!(
+                download = id.0,
+                "already waiting or running; not added again"
+            );
+        }
         self.start_next();
     }
 
@@ -117,6 +119,9 @@ impl DownloadRunner {
             return;
         };
         let Some(tools) = self.tools.run_tools() else {
+            // Every waiting Download would fail the same way, so the batch stops here.
+            queue.write().clear_waiting();
+            tracing::error!("yt-dlp isn't set up; the queue is stopped");
             self.finish(
                 download,
                 RunOutcome::Failed {
@@ -201,19 +206,26 @@ impl DownloadRunner {
         self.start_next();
     }
 
-    fn save(&self, download: &Download) {
+    /// Saves `download`; on failure logs it, shows a toast and returns false.
+    fn save(&self, download: &Download) -> bool {
         let Some(store) = self.store.peek().clone() else {
             tracing::error!(
                 download = download.id.0,
                 "no database to save the download in"
             );
-            return;
+            return false;
         };
-        if let Err(e) = store.update_download(download) {
-            tracing::error!(download = download.id.0, error = %e, "could not save the download");
-            self.toasts
-                .push_error(format!("Couldn't save the download ({e})."));
-        }
+        let saved = match store.update_download(download) {
+            Ok(()) => true,
+            Err(e) => {
+                tracing::error!(download = download.id.0, error = %e, "could not save the download");
+                self.toasts
+                    .push_error(format!("Couldn't save the download ({e})."));
+                false
+            }
+        };
+        self.refresh();
+        saved
     }
 }
 
@@ -238,14 +250,16 @@ pub(crate) fn use_init_download_runner(
         });
     });
     let queue = use_state(RunQueue::new);
+    let queue_rows = use_state(Vec::new);
     let active = use_state(|| None);
     let last_finished = use_state(|| None);
     let cancel = use_state(|| None);
     let quitting = use_state(|| false);
     let store = use_state(|| store);
     let quit_guard = use_state(|| quit_guard);
-    use_provide_context(|| DownloadRunner {
+    let runner = use_provide_context(|| DownloadRunner {
         queue,
+        queue_rows,
         active,
         last_finished,
         cancel,
@@ -255,7 +269,14 @@ pub(crate) fn use_init_download_runner(
         store,
         quit_guard,
         toasts,
-    })
+    });
+    // Loaded after the first render, so a load error can show as a toast.
+    use_hook(move || {
+        if runner.store.peek().is_some() {
+            spawn(async move { runner.refresh() });
+        }
+    });
+    runner
 }
 
 /// Gets the runner provided by the root.

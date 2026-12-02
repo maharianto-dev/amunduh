@@ -47,12 +47,14 @@ impl Component for VideoEntry {
         children.push(
             rect()
                 .horizontal()
+                .width(Size::fill())
+                .content(Content::Flex)
                 .spacing(8.)
                 .cross_align(Alignment::Center)
                 .child(
                     Input::new(text)
                         .placeholder("Paste a YouTube link or video ID")
-                        .width(Size::fill())
+                        .width(Size::flex(1.))
                         .enabled(ytdlp_ready)
                         .on_submit(submit.clone()),
                 )

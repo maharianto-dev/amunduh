@@ -12,6 +12,7 @@ pub mod main_window;
 mod os_theme;
 mod page;
 mod pages;
+mod palette;
 mod quit_dialog;
 mod quit_guard;
 mod settings_env;

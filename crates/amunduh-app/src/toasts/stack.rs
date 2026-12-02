@@ -1,6 +1,7 @@
 //! The overlay component that renders the toast stack in the window's top-right corner.
 use freya::prelude::*;
 
+use crate::palette::CARD_BACKGROUND;
 use crate::toasts::{ToastKind, Toasts};
 
 /// Renders all current toasts as an overlay column in the window's top-right corner.
@@ -22,7 +23,7 @@ impl Component for ToastStack {
             .children(self.toasts.items().into_iter().map(move |toast| {
                 let id = toast.id;
                 let background = match toast.kind {
-                    ToastKind::Info => (40, 40, 48),
+                    ToastKind::Info => CARD_BACKGROUND,
                     ToastKind::Error => (170, 40, 40),
                 };
                 rect()

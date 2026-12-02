@@ -26,7 +26,7 @@ pub(super) struct Harness {
     pub(super) test: TestingRunner,
     pub(super) store: Rc<Store>,
     pub(super) quit_guard: QuitGuard,
-    _tools: FakeTools,
+    pub(super) tools: FakeTools,
 }
 
 /// Fake yt-dlp + ffmpeg whose download replays `stdout`/`stderr`/`exit_code`; Downloads go to `download_dir`.
@@ -59,7 +59,7 @@ pub(super) fn launch(
         test,
         store,
         quit_guard,
-        _tools: tools,
+        tools,
     }
 }
 
@@ -71,7 +71,7 @@ pub(super) fn click(test: &mut TestingRunner, text: &str) {
 }
 
 /// stdout of a successful video+audio download whose final file is in `dir`.
-fn success_stdout(dir: &Path) -> String {
+pub(super) fn success_stdout(dir: &Path) -> String {
     let video = dir.join("Me at the zoo [jNQXAC9IVRw].f395.mp4");
     let audio = dir.join("Me at the zoo [jNQXAC9IVRw].f251.webm");
     let merged = dir.join("Me at the zoo [jNQXAC9IVRw].webm");

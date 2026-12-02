@@ -5,9 +5,12 @@ mod download_now;
 mod format_choice_form;
 mod format_select;
 mod metadata_card;
+mod queue_row;
+mod queue_tab;
 mod run_panel;
 mod speed_graph;
 mod speed_readout;
+mod thumbnail;
 mod tool_banner;
 mod video_entry;
 mod video_fetch;
@@ -79,9 +82,10 @@ impl Component for DownloadsPage {
             );
         }
         children.push(run_panel::RunPanel.into_element());
-        rect()
+        children.push(queue_tab::QueueTab.into_element());
+        // Scrolls: with the Queue the page is taller than the smallest window (960×640).
+        ScrollView::new()
             .expanded()
-            .vertical()
             .spacing(8.)
             .children(children)
             .into_element()

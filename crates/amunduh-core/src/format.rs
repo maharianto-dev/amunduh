@@ -32,6 +32,15 @@ impl GenericFormat {
             Self::BestCombined => "b",
         }
     }
+
+    /// The name shown to the user: `Best video`, `Best audio` or `Best combined`.
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::BestVideo => "Best video",
+            Self::BestAudio => "Best audio",
+            Self::BestCombined => "Best combined",
+        }
+    }
 }
 
 impl FromStr for GenericFormat {
@@ -141,6 +150,24 @@ impl FormatChoice {
     pub fn needs_merging(&self) -> bool {
         self.video.is_some() && self.audio.is_some()
     }
+
+    /// The Format Choice in words for the Queue, e.g. `Video: Best video · Audio: None`.
+    pub fn summary(&self) -> String {
+        format!(
+            "Video: {} · Audio: {}",
+            side_label(self.video.as_ref()),
+            side_label(self.audio.as_ref())
+        )
+    }
+}
+
+/// One side of a Format Choice in words; Specific Formats show their yt-dlp format ID.
+fn side_label(selection: Option<&Selection>) -> String {
+    match selection {
+        None => "None".to_string(),
+        Some(Selection::Generic(generic)) => generic.label().to_string(),
+        Some(Selection::Specific(id)) => format!("Format {id}"),
+    }
 }
 
 /// Returned when a Format Choice is built with neither video nor audio.
@@ -236,5 +263,22 @@ mod tests {
                 .unwrap()
                 .needs_merging()
         );
+    }
+
+    #[test]
+    fn summary_names_both_sides() {
+        assert_eq!(
+            FormatChoice::best_video_and_audio().summary(),
+            "Video: Best video · Audio: Best audio"
+        );
+    }
+
+    #[test]
+    fn summary_shows_none_and_format_ids() {
+        let choice = FormatChoice::new(Some(Selection::Specific("137".into())), None).unwrap();
+        assert_eq!(choice.summary(), "Video: Format 137 · Audio: None");
+        let combined =
+            FormatChoice::new(Some(Selection::Generic(GenericFormat::BestCombined)), None).unwrap();
+        assert_eq!(combined.summary(), "Video: Best combined · Audio: None");
     }
 }

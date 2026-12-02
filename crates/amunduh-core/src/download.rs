@@ -49,6 +49,12 @@ impl DownloadState {
             Self::Cancelled => "Cancelled",
         }
     }
+
+    /// Whether a Download in this state is shown in the Queue: Queued,
+    /// Downloading, Failed or Cancelled (everything but Done).
+    pub fn in_queue(self) -> bool {
+        self != Self::Done
+    }
 }
 
 impl FromStr for DownloadState {
@@ -165,29 +171,13 @@ pub fn log_state_change(id: DownloadId, from: DownloadState, to: DownloadState, 
     );
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn all_covers_every_state() {
-        assert_eq!(DownloadState::ALL.len(), 5);
-        for state in DownloadState::ALL {
-            let parsed: Result<DownloadState, _> = state.as_str().parse();
-            assert_eq!(parsed.unwrap(), state);
-        }
-    }
-
-    #[test]
-    fn labels_are_capitalised() {
-        assert_eq!(DownloadState::Done.label(), "Done");
-        assert_eq!(DownloadState::Cancelled.label(), "Cancelled");
-    }
-
-    #[test]
-    fn unknown_state_is_an_error() {
-        let err = "paused".parse::<DownloadState>().unwrap_err();
-        assert_eq!(err.kind, "download state");
-        assert_eq!(err.value, "paused");
-    }
+/// Whether `new` asks for the same Video and Format Choice as a Download
+/// already in the Queue (spec §7); Done Downloads don't count.
+pub fn is_duplicate(queue: &[Download], new: &NewDownload) -> bool {
+    queue.iter().any(|d| {
+        d.state.in_queue() && d.video_id == new.video_id && d.format_choice == new.format_choice
+    })
 }
+
+#[cfg(test)]
+mod tests;

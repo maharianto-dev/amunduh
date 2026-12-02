@@ -93,7 +93,10 @@ Rules:
 - Each row has a checkbox, the thumbnail, the title, the Format Choice summary and its state. Failed rows also show the error message.
 - **Download selected** and **Download all** run the chosen Queued Downloads one after another.
 - **Stop queue** lets the running Download finish, then starts nothing else.
-- Each Failed or Cancelled row has **Retry** and **Remove**.
+- **Cancel** stops only the running Download; the next chosen one then starts. Use **Stop queue** to end the run.
+- If yt-dlp is no longer set up when the next chosen Download would start, that Download fails with a message pointing to Settings, and nothing else starts.
+- Only Queued rows can be ticked, since **Download selected** runs only Queued Downloads.
+- Each Failed or Cancelled row has **Retry**. Every row except the one Downloading has **Remove**.
 - Failed Downloads are never retried automatically.
 - Adding a Download with the same Video and the same Format Choice as one already in the Queue shows a warning and does not add it.
 

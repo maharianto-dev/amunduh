@@ -20,10 +20,10 @@ pub struct FormatOption {
 }
 
 impl FormatOption {
-    fn generic(format: GenericFormat, label: &str, combined: bool) -> Self {
+    fn generic(format: GenericFormat, combined: bool) -> Self {
         Self {
             selection: Some(Selection::Generic(format)),
-            label: label.to_string(),
+            label: format.label().to_string(),
             combined,
         }
     }
@@ -54,8 +54,8 @@ pub fn video_options(meta: &VideoMetadata) -> Vec<FormatOption> {
         .collect();
     formats.sort_by_key(|f| Reverse(f.height));
     let mut options = vec![
-        FormatOption::generic(GenericFormat::BestVideo, "Best video", false),
-        FormatOption::generic(GenericFormat::BestCombined, "Best combined", true),
+        FormatOption::generic(GenericFormat::BestVideo, false),
+        FormatOption::generic(GenericFormat::BestCombined, true),
         FormatOption::none(),
     ];
     options.extend(
@@ -76,7 +76,7 @@ pub fn audio_options(meta: &VideoMetadata) -> Vec<FormatOption> {
     // Unknown bitrate sorts last.
     formats.sort_by(|a, b| b.abr.unwrap_or(-1.0).total_cmp(&a.abr.unwrap_or(-1.0)));
     let mut options = vec![
-        FormatOption::generic(GenericFormat::BestAudio, "Best audio", false),
+        FormatOption::generic(GenericFormat::BestAudio, false),
         FormatOption::none(),
     ];
     options.extend(
