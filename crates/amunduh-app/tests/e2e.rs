@@ -1,3 +1,5 @@
+#[path = "e2e/download_run.rs"]
+mod download_run;
 #[path = "e2e/fake_tools.rs"]
 mod fake_tools;
 #[path = "e2e/filename_template.rs"]

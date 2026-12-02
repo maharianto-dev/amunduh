@@ -1,0 +1,32 @@
+[youtube] Extracting URL: https://www.youtube.com/watch?v=jNQXAC9IVRw
+[youtube] jNQXAC9IVRw: Downloading webpage
+[youtube] jNQXAC9IVRw: Downloading tv samsung player API JSON
+[youtube] jNQXAC9IVRw: Downloading visionos player API JSON
+[youtube] jNQXAC9IVRw: Downloading player e7620c75-tv
+[youtube] [jsc:deno] Solving JS challenges using deno
+[youtube] jNQXAC9IVRw: Downloading m3u8 information
+[info] jNQXAC9IVRw: Downloading 1 format(s): 395+251
+[download] Destination: /downloads/Me at the zoo [jNQXAC9IVRw].f395.mp4
+amunduh-progress downloading 1024 223779 NA NA NA
+amunduh-progress downloading 3072 223779 NA NA NA
+amunduh-progress downloading 7168 223779 NA NA NA
+amunduh-progress downloading 15360 223779 NA NA NA
+amunduh-progress downloading 31744 223779 NA 18966379.797150996 0
+amunduh-progress downloading 64512 223779 NA 19834550.626594342 0
+amunduh-progress downloading 130048 223779 NA 27681342.12595788 0
+amunduh-progress downloading 223779 223779 NA 37709809.353796706 0
+amunduh-progress finished 223779 223779 NA 737529.0382831064 NA
+[download] Destination: /downloads/Me at the zoo [jNQXAC9IVRw].f251.webm
+amunduh-progress downloading 1024 252182 NA NA NA
+amunduh-progress downloading 3072 252182 NA NA NA
+amunduh-progress downloading 7168 252182 NA NA NA
+amunduh-progress downloading 15360 252182 NA NA NA
+amunduh-progress downloading 31744 252182 NA 29249557.595782075 0
+amunduh-progress downloading 64512 252182 NA 49959922.38700148 0
+amunduh-progress downloading 130048 252182 NA 88005944.91642465 0
+amunduh-progress downloading 252182 252182 NA 113053438.57716973 0
+amunduh-progress finished 252182 252182 NA 33982136.19893337 NA
+[Merger] Merging formats into "/downloads/Me at the zoo [jNQXAC9IVRw].webm"
+Deleting original file /downloads/Me at the zoo [jNQXAC9IVRw].f395.mp4 (pass -k to keep)
+Deleting original file /downloads/Me at the zoo [jNQXAC9IVRw].f251.webm (pass -k to keep)
+amunduh-filepath /downloads/Me at the zoo [jNQXAC9IVRw].webm

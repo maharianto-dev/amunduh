@@ -1,0 +1,21 @@
+[youtube] Extracting URL: https://www.youtube.com/watch?v=jNQXAC9IVRw
+[youtube] jNQXAC9IVRw: Downloading webpage
+[youtube] jNQXAC9IVRw: Downloading tv samsung player API JSON
+[youtube] jNQXAC9IVRw: Downloading visionos player API JSON
+[youtube] jNQXAC9IVRw: Downloading player e7620c75-tv
+[youtube] [jsc:deno] Solving JS challenges using deno
+[youtube] jNQXAC9IVRw: Downloading m3u8 information
+[info] jNQXAC9IVRw: Downloading 1 format(s): 18
+[download] Destination: /downloads/Me at the zoo [jNQXAC9IVRw].mp4
+amunduh-progress downloading 1024 629172 NA NA NA
+amunduh-progress downloading 3072 629172 NA NA NA
+amunduh-progress downloading 7168 629172 NA NA NA
+amunduh-progress downloading 15360 629172 NA 12614942.126493048 0
+amunduh-progress downloading 31744 629172 NA 19318628.290191527 0
+amunduh-progress downloading 64512 629172 NA 20931611.3288466 0
+amunduh-progress downloading 130048 629172 NA 30185990.40354178 0
+amunduh-progress downloading 261120 629172 NA 41027033.54485859 0
+amunduh-progress downloading 523264 629172 NA 57763608.06042901 0
+amunduh-progress downloading 629172 629172 NA 64686210.32179625 0
+amunduh-progress finished 629172 629172 NA 9745836.544922741 NA
+amunduh-filepath /downloads/Me at the zoo [jNQXAC9IVRw].mp4

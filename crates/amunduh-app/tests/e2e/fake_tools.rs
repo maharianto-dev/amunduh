@@ -181,4 +181,29 @@ impl FakeTools {
         fs::write(metadata_dir.join("exit_code"), exit_code).unwrap();
         self
     }
+
+    /// Sets what the fake `name` replays for a download, with `delay_ms` between stdout lines.
+    pub(crate) fn with_download(
+        self,
+        name: &str,
+        stdout: &str,
+        stderr: &str,
+        exit_code: &str,
+        delay_ms: Option<u64>,
+    ) -> Self {
+        let dir = self
+            .root
+            .path()
+            .join("scenarios")
+            .join(name)
+            .join("download");
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join("stdout.txt"), stdout).unwrap();
+        fs::write(dir.join("stderr.txt"), stderr).unwrap();
+        fs::write(dir.join("exit_code"), exit_code).unwrap();
+        if let Some(delay) = delay_ms {
+            fs::write(dir.join("line_delay_ms"), delay.to_string()).unwrap();
+        }
+        self
+    }
 }

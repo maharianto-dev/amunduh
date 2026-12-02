@@ -1,10 +1,12 @@
+use amunduh_core::format_menu::initial_choice;
 use amunduh_core::tools::{Tool, ToolStatus};
 use freya::prelude::*;
 
 use super::format_choice_form::FormatChoiceForm;
 use super::metadata_card::metadata_card;
-use super::video_fetch::{FetchState, INVALID_INPUT, use_video_fetch};
+use super::video_fetch::{FetchState, INVALID_INPUT, VideoFetch};
 use crate::page::Page;
+use crate::settings_state::use_settings;
 use crate::tools_state::use_tools;
 
 /// The URL input row: a text field plus a Fetch button, with the
@@ -13,6 +15,8 @@ use crate::tools_state::use_tools;
 pub(crate) struct VideoEntry {
     /// Lets the ffmpeg hint open Settings.
     pub(crate) page: State<Page>,
+    /// The fetch state, owned by the page so Download now can read the loaded Video.
+    pub(crate) fetch: VideoFetch,
 }
 
 impl Component for VideoEntry {
@@ -23,13 +27,19 @@ impl Component for VideoEntry {
             _ => None,
         };
         let ytdlp_ready = ytdlp.is_some();
-        let fetch = use_video_fetch();
+        let fetch = self.fetch;
         let text = use_state(String::new);
         let current = fetch.current();
+        let can_merge = tools.can_merge();
+        let default_format = use_settings().current().format;
 
         let submit = move |value: String| {
             if let Some(path) = ytdlp.as_ref() {
-                fetch.submit(&value, path.clone());
+                fetch.submit(
+                    &value,
+                    path.clone(),
+                    initial_choice(&default_format, can_merge),
+                );
             }
         };
 
@@ -75,6 +85,7 @@ impl Component for VideoEntry {
                         .child(FormatChoiceForm {
                             meta,
                             page: self.page,
+                            choice: fetch.choice(),
                         })
                         .into_element(),
                 );

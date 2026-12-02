@@ -5,6 +5,7 @@ mod initial_settings;
 use std::path::Path;
 use std::rc::Rc;
 
+use amunduh_core::download::{DownloadState, log_state_change, now_ms};
 use amunduh_core::logging::{LogGuard, init_logging};
 use amunduh_core::paths::AppDirs;
 use amunduh_core::settings::{Settings, os_downloads_dir};
@@ -114,6 +115,25 @@ pub fn start_in(dirs: &AppDirs) -> Startup {
     let (window_size, size_problem) = resolve_window_size(store.as_ref());
     if let Some(problem) = size_problem {
         problems.push(problem);
+    }
+
+    if let Ok(store) = &store {
+        match store.reset_interrupted_downloads(now_ms()) {
+            Ok(ids) => {
+                for id in ids {
+                    log_state_change(
+                        id,
+                        DownloadState::Downloading,
+                        DownloadState::Queued,
+                        "interrupted by the last exit",
+                    );
+                }
+            }
+            Err(e) => {
+                tracing::error!(error = %e, "could not reset interrupted downloads");
+                problems.push(format!("Couldn't restore interrupted downloads ({e})."));
+            }
+        }
     }
 
     tracing::info!(data_dir = %dirs.root().display(), "Amunduh started");

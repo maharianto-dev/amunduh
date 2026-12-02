@@ -1,10 +1,12 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
+use amunduh_core::store::Store;
 use amunduh_core::window::WindowSize;
 use freya::prelude::*;
 
 use crate::Toasts;
+use crate::quit_guard::QuitGuard;
 use crate::settings_env::SettingsEnv;
 use crate::tool_env::ToolEnv;
 
@@ -15,6 +17,7 @@ pub struct AppContext {
     window_size: Rc<Cell<WindowSize>>,
     tools: ToolEnv,
     settings: SettingsEnv,
+    quit_guard: QuitGuard,
 }
 
 impl AppContext {
@@ -31,6 +34,7 @@ impl AppContext {
             window_size: Rc::new(Cell::new(window_size)),
             tools,
             settings,
+            quit_guard: QuitGuard::default(),
         }
     }
 
@@ -51,6 +55,16 @@ impl AppContext {
     /// The environment the Settings page and theme use.
     pub fn settings_env(&self) -> SettingsEnv {
         self.settings.clone()
+    }
+
+    /// Shared with the window's close hook: tells it whether a Download is running.
+    pub fn quit_guard(&self) -> QuitGuard {
+        self.quit_guard.clone()
+    }
+
+    /// The Store Downloads are saved in (the same one Tools and Settings use).
+    pub(crate) fn store(&self) -> Option<Rc<Store>> {
+        self.tools.store_handle()
     }
 }
 

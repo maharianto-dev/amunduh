@@ -38,6 +38,17 @@ impl DownloadState {
             Self::Cancelled => "cancelled",
         }
     }
+
+    /// The name shown to the user.
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Queued => "Queued",
+            Self::Downloading => "Downloading",
+            Self::Done => "Done",
+            Self::Failed => "Failed",
+            Self::Cancelled => "Cancelled",
+        }
+    }
 }
 
 impl FromStr for DownloadState {
@@ -135,6 +146,25 @@ pub struct Download {
     pub finished_at_ms: Option<i64>,
 }
 
+/// Milliseconds since the Unix epoch, the timestamp unit used for Downloads.
+pub fn now_ms() -> i64 {
+    let since_epoch = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .expect("the system clock is set after 1970");
+    i64::try_from(since_epoch.as_millis()).expect("milliseconds since 1970 fit in i64")
+}
+
+/// Logs a Download State change; spec §9 asks for every state change in the log.
+pub fn log_state_change(id: DownloadId, from: DownloadState, to: DownloadState, reason: &str) {
+    tracing::info!(
+        download = id.0,
+        from = from.as_str(),
+        to = to.as_str(),
+        reason,
+        "download state changed"
+    );
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -146,6 +176,12 @@ mod tests {
             let parsed: Result<DownloadState, _> = state.as_str().parse();
             assert_eq!(parsed.unwrap(), state);
         }
+    }
+
+    #[test]
+    fn labels_are_capitalised() {
+        assert_eq!(DownloadState::Done.label(), "Done");
+        assert_eq!(DownloadState::Cancelled.label(), "Cancelled");
     }
 
     #[test]

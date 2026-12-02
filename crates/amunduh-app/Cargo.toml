@@ -12,6 +12,7 @@ dark-light.workspace = true
 freya = { workspace = true, features = ["remote-asset"] }
 rfd.workspace = true
 tracing.workspace = true
+tokio.workspace = true
 
 [dev-dependencies]
 freya-testing.workspace = true
