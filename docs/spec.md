@@ -154,6 +154,7 @@ Settings save automatically when changed.
 - A Cargo workspace with two crates:
   - `crates/amunduh-core`: no GUI dependency. Domain types, URL → Video ID parsing, the yt-dlp adapter (metadata, format list, process runner, progress/Stage parser), the SQLite store, settings, Tool detection and logging setup.
   - `crates/amunduh-app`: the Freya 0.5.x UI only. It is thin and calls into core.
+- Test tooling may live in extra crates that the app never depends on, e.g. the fake yt-dlp in `crates/amunduh-fake-ytdlp` ([ADR-0002](adr/0002-fake-yt-dlp-in-its-own-test-only-crate.md)).
 - Libraries:
   - `freya` 0.5.x for the UI
   - `tokio` for running yt-dlp and reading its output
