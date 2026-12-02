@@ -3,6 +3,7 @@
 use freya::prelude::*;
 
 use crate::download_runner::use_download_runner;
+use crate::palette::CARD_BACKGROUND;
 
 /// The question shown when the window is closed during a Download (exact text; tests match it).
 pub(crate) const QUIT_PROMPT: &str = "A download is in progress. Quit and cancel it?";
@@ -29,7 +30,7 @@ impl Component for QuitDialog {
                     .spacing(16.)
                     .padding(24.)
                     .corner_radius(8.)
-                    .background((40, 40, 48))
+                    .background(CARD_BACKGROUND)
                     .color(Color::WHITE)
                     .child(label().text(QUIT_PROMPT))
                     .child(

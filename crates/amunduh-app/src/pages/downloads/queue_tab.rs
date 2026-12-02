@@ -5,7 +5,7 @@ use std::collections::HashSet;
 use amunduh_core::download::{DownloadId, DownloadState};
 use freya::prelude::*;
 
-use super::queue_row::queue_row;
+use super::queue_row::{RowContext, queue_row};
 use crate::download_runner::use_download_runner;
 use crate::tools_state::use_tools;
 
@@ -58,9 +58,14 @@ impl Component for QueueTab {
         if list.is_empty() {
             column = column.child(label().text(EMPTY));
         }
+        let row_ctx = RowContext {
+            runner,
+            selected,
+            can_download,
+        };
         for download in &list {
             let waiting = runner.is_waiting(download.id);
-            column = column.child(queue_row(download, selected, waiting, can_download, runner));
+            column = column.child(queue_row(download, waiting, row_ctx));
         }
         column.into_element()
     }

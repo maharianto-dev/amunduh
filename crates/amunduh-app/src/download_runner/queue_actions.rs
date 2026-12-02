@@ -16,7 +16,7 @@ const NO_DATABASE_REMOVE: &str =
 impl DownloadRunner {
     /// The Downloads in the Queue, oldest first (subscribes the caller).
     pub(crate) fn queue_list(&self) -> Vec<Download> {
-        self.listed.read().clone()
+        self.queue_rows.read().clone()
     }
 
     /// Whether the Download `id` is waiting its turn to run (subscribes the caller).
@@ -36,26 +36,12 @@ impl DownloadRunner {
 
     /// Runs the chosen Queued Downloads one after another, oldest first.
     pub(crate) fn download_selected(&self, ids: &[DownloadId]) {
-        let chosen: Vec<Download> = self
-            .listed
-            .peek()
-            .iter()
-            .filter(|d| d.state == DownloadState::Queued && ids.contains(&d.id))
-            .cloned()
-            .collect();
-        self.run_all(chosen);
+        self.run_all(self.queued_where(|id| ids.contains(&id)));
     }
 
     /// Runs every Queued Download one after another, oldest first.
     pub(crate) fn download_all(&self) {
-        let chosen: Vec<Download> = self
-            .listed
-            .peek()
-            .iter()
-            .filter(|d| d.state == DownloadState::Queued)
-            .cloned()
-            .collect();
-        self.run_all(chosen);
+        self.run_all(self.queued_where(|_| true));
     }
 
     /// Stop queue: the running Download finishes; nothing else starts.
@@ -67,7 +53,7 @@ impl DownloadRunner {
 
     /// Puts a Failed or Cancelled Download back to Queued and runs it.
     pub(crate) fn retry(&self, id: DownloadId) {
-        let Some(mut download) = self.listed.peek().iter().find(|d| d.id == id).cloned() else {
+        let Some(mut download) = self.queue_rows.peek().iter().find(|d| d.id == id).cloned() else {
             tracing::error!(
                 download = id.0,
                 "retry pressed for a download not in the Queue"
@@ -87,11 +73,13 @@ impl DownloadRunner {
         download.error_message = None;
         download.updated_at_ms = now_ms();
         log_state_change(id, from, DownloadState::Queued, "retry");
-        self.save(&download);
-        self.enqueue(download);
+        // Only run it once the database agrees it is Queued again.
+        if self.save(&download) {
+            self.enqueue(download);
+        }
     }
 
-    /// Takes a Download that isn't running out of the Queue and the database.
+    /// Takes a Download that isn't running out of the database, then out of the run line.
     pub(crate) fn remove(&self, id: DownloadId) {
         if self.queue.peek().running() == Some(id) {
             tracing::error!(download = id.0, "remove pressed for the running download");
@@ -105,23 +93,22 @@ impl DownloadRunner {
             self.toasts.push_error(NO_DATABASE_REMOVE);
             return;
         };
+        if let Err(e) = store.delete_download(id) {
+            tracing::error!(download = id.0, error = %e, "could not remove the download");
+            self.toasts
+                .push_error(format!("Couldn't remove the download ({e})."));
+            return;
+        }
         let mut queue = self.queue;
         queue.write().remove(id);
-        match store.delete_download(id) {
-            Ok(()) => tracing::info!(download = id.0, "download removed from the Queue"),
-            Err(e) => {
-                tracing::error!(download = id.0, error = %e, "could not remove the download");
-                self.toasts
-                    .push_error(format!("Couldn't remove the download ({e})."));
-            }
-        }
+        tracing::info!(download = id.0, "download removed from the Queue");
         self.refresh();
     }
 
     /// Saves `new` as Queued, unless the same Video and Format Choice is already
     /// in the Queue (then a warning shows and nothing is saved).
     pub(super) fn create(&self, new: &NewDownload) -> Option<Download> {
-        if is_duplicate(self.listed.peek().as_slice(), new) {
+        if is_duplicate(self.queue_rows.peek().as_slice(), new) {
             tracing::info!(video = %new.video_id, "duplicate download not added");
             self.toasts.push_info(DUPLICATE);
             return None;
@@ -154,8 +141,8 @@ impl DownloadRunner {
         };
         match load_queue(&store) {
             Ok(list) => {
-                let mut listed = self.listed;
-                *listed.write() = list;
+                let mut queue_rows = self.queue_rows;
+                *queue_rows.write() = list;
             }
             Err(e) => {
                 tracing::error!(error = %e, "could not load the Queue");
@@ -165,11 +152,27 @@ impl DownloadRunner {
         }
     }
 
+    /// The Queued Downloads whose id `chosen` accepts, oldest first.
+    fn queued_where(&self, chosen: impl Fn(DownloadId) -> bool) -> Vec<Download> {
+        self.queue_rows
+            .peek()
+            .iter()
+            .filter(|d| d.state == DownloadState::Queued && chosen(d.id))
+            .cloned()
+            .collect()
+    }
+
     fn run_all(&self, chosen: Vec<Download>) {
         tracing::info!(count = chosen.len(), "running chosen downloads");
         let mut queue = self.queue;
         for download in chosen {
-            queue.write().push(download);
+            let id = download.id;
+            if !queue.write().push(download) {
+                tracing::info!(
+                    download = id.0,
+                    "already waiting or running; not added again"
+                );
+            }
         }
         self.start_next();
     }

@@ -19,6 +19,7 @@ impl RunQueue {
 
     /// Adds `download` behind the ones already waiting, unless it is already
     /// waiting or running. Returns whether it was added.
+    #[must_use = "false means the Download was already waiting or running"]
     pub fn push(&mut self, download: Download) -> bool {
         if self.running == Some(download.id) || self.is_waiting(download.id) {
             return false;
@@ -99,8 +100,8 @@ mod tests {
     #[test]
     fn first_pushed_starts_first() {
         let mut q = RunQueue::new();
-        q.push(download(1));
-        q.push(download(2));
+        assert!(q.push(download(1)));
+        assert!(q.push(download(2)));
         let next = q.start_next().expect("a Download to start");
         assert_eq!(next.id, DownloadId(1));
         assert_eq!(q.running(), Some(DownloadId(1)));
@@ -109,8 +110,8 @@ mod tests {
     #[test]
     fn nothing_starts_while_one_runs() {
         let mut q = RunQueue::new();
-        q.push(download(1));
-        q.push(download(2));
+        assert!(q.push(download(1)));
+        assert!(q.push(download(2)));
         let first = q.start_next().expect("a Download to start");
         assert_eq!(first.id, DownloadId(1));
         assert_eq!(q.start_next(), None);
@@ -119,8 +120,8 @@ mod tests {
     #[test]
     fn finish_lets_the_next_start() {
         let mut q = RunQueue::new();
-        q.push(download(1));
-        q.push(download(2));
+        assert!(q.push(download(1)));
+        assert!(q.push(download(2)));
         let first = q.start_next().expect("a Download to start");
         assert_eq!(first.id, DownloadId(1));
         q.finish();
@@ -153,8 +154,8 @@ mod tests {
     #[test]
     fn removed_download_does_not_start() {
         let mut q = RunQueue::new();
-        q.push(download(1));
-        q.push(download(2));
+        assert!(q.push(download(1)));
+        assert!(q.push(download(2)));
         q.remove(DownloadId(1));
         assert!(!q.is_waiting(DownloadId(1)));
         assert_eq!(q.start_next().map(|d| d.id), Some(DownloadId(2)));
@@ -163,8 +164,8 @@ mod tests {
     #[test]
     fn clear_waiting_keeps_the_running_one() {
         let mut q = RunQueue::new();
-        q.push(download(1));
-        q.push(download(2));
+        assert!(q.push(download(1)));
+        assert!(q.push(download(2)));
         q.start_next().expect("a Download to start");
         assert!(q.has_waiting());
         q.clear_waiting();

@@ -1,19 +1,16 @@
 //! E2E tests for the Queue (spec §7), against the fake yt-dlp.
 
 use std::path::Path;
-use std::rc::Rc;
 use std::time::Duration;
 
 use amunduh_app::{AppContext, app_with};
-use amunduh_core::download::{DownloadState, NewDownload, now_ms};
-use amunduh_core::format::{FormatChoice, GenericFormat, Selection};
+use amunduh_core::download::DownloadState;
 use amunduh_core::settings::Settings;
 use amunduh_core::store::Store;
 use amunduh_core::window::DEFAULT_WINDOW_SIZE;
 use freya_testing::TestingRunner;
 
 use super::download_run::{Harness, click, launch, success_stdout};
-use super::fake_tools::FakeTools;
 use super::support::{label_center, label_exists, launch_tall_app_with, settings_env};
 use super::video_entry::wait_for_label;
 
@@ -87,6 +84,7 @@ fn download_selected_runs_them_one_after_another() {
     assert!(wait_for_label(&mut h.test, "Downloading Video"));
     assert_eq!(states(&h.store), [Downloading, Queued, Queued]);
     assert!(label_exists(&h.test, WAITING));
+    assert!(wait_for_states(&mut h, &[Done, Downloading, Queued]));
     assert!(wait_for_states(&mut h, &[Done, Done, Queued]));
     assert!(wait_for_label(&mut h.test, COMBINED_ONLY));
     assert!(!label_exists(&h.test, BOTH));
@@ -149,46 +147,23 @@ fn remove_takes_a_failed_download_out() {
     assert!(states(&h.store).is_empty());
 }
 
-fn new_download(dir: &Path, format_choice: FormatChoice) -> NewDownload {
-    NewDownload {
-        video_id: "jNQXAC9IVRw".into(),
-        title: "Me at the zoo".into(),
-        channel: "jawed".into(),
-        duration_secs: Some(19),
-        thumbnail_url: None,
-        format_choice,
-        download_dir: dir.to_path_buf(),
-        filename_template: "%(title)s [%(id)s].%(ext)s".into(),
-    }
-}
-
 #[test]
 fn queue_is_restored_after_restart() {
     let dir = tempfile::tempdir().unwrap();
-    let tools = FakeTools::new()
-        .with_tool("yt-dlp", "2026.11.01")
-        .with_tool("ffmpeg", "7.1");
-    let store = tools.store();
-    store
-        .add_download(
-            &new_download(dir.path(), FormatChoice::best_video_and_audio()),
-            now_ms(),
-        )
-        .unwrap();
-    let video_only =
-        FormatChoice::new(Some(Selection::Generic(GenericFormat::BestVideo)), None).unwrap();
-    let mut failed = store
-        .add_download(&new_download(dir.path(), video_only), now_ms())
-        .unwrap();
-    failed.state = DownloadState::Failed;
-    failed.error_message = Some(ERROR_LINE.to_string());
-    store.update_download(&failed).unwrap();
+    let mut h = failing(dir.path());
+    click(&mut h.test, "Add to Queue");
+    assert!(wait_for_label(&mut h.test, BOTH));
+    pick(&mut h.test, "Best audio", "None");
+    click(&mut h.test, "Download now");
+    assert!(wait_for_label(&mut h.test, "Failed: Me at the zoo"));
+    drop(h.test);
 
+    // A new app on a new connection to the same database file.
     let (settings, _probe) = settings_env(Settings::initial(dir.path().to_path_buf()), None, None);
     let ctx = AppContext::new(
         Vec::new(),
         DEFAULT_WINDOW_SIZE,
-        tools.env_with_store(Rc::clone(&store), None),
+        h.tools.env_with_store(h.tools.store(), None),
         settings,
     );
     let mut test = launch_tall_app_with(move || app_with(ctx.clone()));

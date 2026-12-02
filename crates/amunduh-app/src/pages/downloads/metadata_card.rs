@@ -1,7 +1,8 @@
 use amunduh_core::video_metadata::{VideoMetadata, format_duration};
 use freya::prelude::*;
 
-use super::thumbnail::thumbnail;
+use super::thumbnail::{ThumbnailSize, thumbnail};
+use crate::palette::CARD_BACKGROUND;
 
 /// The Video Metadata card shown after a successful fetch.
 ///
@@ -24,13 +25,12 @@ pub(crate) fn metadata_card(meta: &VideoMetadata) -> Element {
         .cross_align(Alignment::Center)
         .padding(12.)
         .corner_radius(8.)
-        .background((40, 40, 48))
+        .background(CARD_BACKGROUND)
         .color(Color::WHITE)
         .child(thumbnail(
             &meta.id,
             meta.thumbnail_url.as_deref(),
-            160.,
-            90.,
+            ThumbnailSize::CARD,
         ))
         .child(rect().vertical().spacing(4.).children(text_column))
         .into_element()

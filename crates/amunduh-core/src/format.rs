@@ -32,6 +32,15 @@ impl GenericFormat {
             Self::BestCombined => "b",
         }
     }
+
+    /// The name shown to the user: `Best video`, `Best audio` or `Best combined`.
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::BestVideo => "Best video",
+            Self::BestAudio => "Best audio",
+            Self::BestCombined => "Best combined",
+        }
+    }
 }
 
 impl FromStr for GenericFormat {
@@ -156,9 +165,7 @@ impl FormatChoice {
 fn side_label(selection: Option<&Selection>) -> String {
     match selection {
         None => "None".to_string(),
-        Some(Selection::Generic(GenericFormat::BestVideo)) => "Best video".to_string(),
-        Some(Selection::Generic(GenericFormat::BestAudio)) => "Best audio".to_string(),
-        Some(Selection::Generic(GenericFormat::BestCombined)) => "Best combined".to_string(),
+        Some(Selection::Generic(generic)) => generic.label().to_string(),
         Some(Selection::Specific(id)) => format!("Format {id}"),
     }
 }
