@@ -1,11 +1,14 @@
+use amunduh_core::filename_template::PreviewData;
 use freya::prelude::*;
 
 mod tool_banner;
 
 use crate::page::Page;
+use crate::settings_state::use_settings;
+use crate::template_builder::TemplateBuilder;
 use crate::tools_state::use_tools;
 
-/// The Downloads page; Tool banners on top (spec §2), then the download UI (placeholder for now).
+/// The Downloads page; Tool banners on top (spec §2), then the per-Download controls.
 #[derive(PartialEq)]
 pub(crate) struct DownloadsPage {
     pub(crate) page: State<Page>,
@@ -14,6 +17,9 @@ pub(crate) struct DownloadsPage {
 impl Component for DownloadsPage {
     fn render(&self) -> impl IntoElement {
         let tools = use_tools();
+        let defaults = use_settings().current().filename_template;
+        // The per-Download Override; the Download form (#8/#10) will read it.
+        let mut filename_override = use_state(|| defaults.clone());
         let mut children: Vec<Element> = Vec::new();
         if !tools.can_download() {
             children.push(tool_banner::tool_banner(
@@ -32,6 +38,15 @@ impl Component for DownloadsPage {
             ));
         }
         children.push(label().text("Downloads").font_size(24.).into_element());
+        children.push(label().text("Filename").font_size(16.).into_element());
+        children.push(
+            TemplateBuilder {
+                initial: filename_override.peek().clone(),
+                preview: PreviewData::sample(),
+                on_change: EventHandler::new(move |template| filename_override.set(template)),
+            }
+            .into_element(),
+        );
         children.push(
             label()
                 .text("Your downloads will appear here.")

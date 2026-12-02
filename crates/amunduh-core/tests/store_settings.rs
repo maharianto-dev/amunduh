@@ -1,5 +1,6 @@
 use std::path::{Path, PathBuf};
 
+use amunduh_core::filename_template::{FilenameTemplate, Part, Token};
 use amunduh_core::format::{FormatChoice, GenericFormat, Selection};
 use amunduh_core::settings::{LogLevel, Settings, Theme};
 use amunduh_core::store::Store;
@@ -25,7 +26,11 @@ fn settings_round_trip_across_reopen() {
         format: FormatChoice::new(None, Some(Selection::Generic(GenericFormat::BestAudio)))
             .unwrap(),
         download_dir: PathBuf::from("/data/videos"),
-        filename_template: "%(id)s.%(ext)s".into(),
+        filename_template: FilenameTemplate::new(vec![
+            Part::Token(Token::Id),
+            Part::Literal(" 5% ".into()),
+            Part::Token(Token::UploadDate),
+        ]),
         theme: Theme::Dark,
         log_level: LogLevel::Debug,
     };

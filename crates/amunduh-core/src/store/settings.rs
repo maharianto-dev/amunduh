@@ -5,6 +5,7 @@ use rusqlite::{OptionalExtension, params};
 use super::error::path_to_text;
 use super::format_columns::{format_from_columns, format_to_columns};
 use super::{Store, StoreError};
+use crate::filename_template::FilenameTemplate;
 use crate::settings::Settings;
 
 impl Store {
@@ -36,7 +37,7 @@ impl Store {
         Ok(Some(Settings {
             format: format_from_columns(video, audio)?,
             download_dir: PathBuf::from(download_dir),
-            filename_template,
+            filename_template: FilenameTemplate::parse(&filename_template)?,
             theme: theme.parse()?,
             log_level: log_level.parse()?,
         }))
@@ -53,7 +54,7 @@ impl Store {
                 video,
                 audio,
                 path_to_text(&settings.download_dir)?,
-                settings.filename_template,
+                settings.filename_template.to_ytdlp(),
                 settings.theme.as_str(),
                 settings.log_level.as_str(),
             ],

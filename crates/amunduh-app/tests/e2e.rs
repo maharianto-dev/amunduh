@@ -1,5 +1,7 @@
 #[path = "e2e/fake_tools.rs"]
 mod fake_tools;
+#[path = "e2e/filename_template.rs"]
+mod filename_template;
 #[path = "e2e/settings_prefs.rs"]
 mod settings_prefs;
 #[path = "e2e/settings_tools.rs"]

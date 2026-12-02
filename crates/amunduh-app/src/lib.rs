@@ -14,6 +14,7 @@ mod settings_env;
 mod settings_state;
 mod sidebar;
 pub mod startup;
+mod template_builder;
 mod theme_sync;
 mod toasts;
 mod tool_actions;
