@@ -1,5 +1,6 @@
 use amunduh_app::startup::start_in;
 use amunduh_core::paths::AppDirs;
+use amunduh_core::settings::{Settings, os_downloads_dir};
 use amunduh_core::window::initial_window_size;
 
 #[test]
@@ -11,6 +12,15 @@ fn fresh_start_creates_dir_db_and_todays_log() {
     assert!(startup.problems.is_empty());
     assert!(startup.store.is_some());
     assert_eq!(startup.window_size, initial_window_size(None));
+
+    // Fresh DB: initial values, saved once so later launches read them back.
+    let expected =
+        Settings::initial(os_downloads_dir().expect("this machine has a Downloads folder"));
+    assert_eq!(startup.settings, expected);
+    assert_eq!(
+        startup.store.as_ref().unwrap().load_settings().unwrap(),
+        Some(expected)
+    );
 
     assert!(dirs.root().is_dir());
     assert!(dirs.db_path().is_file());

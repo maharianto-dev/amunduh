@@ -1,10 +1,13 @@
 //! Everything the app does before its window opens.
 
+mod initial_settings;
+
+use std::path::Path;
 use std::rc::Rc;
 
 use amunduh_core::logging::{LogGuard, init_logging};
 use amunduh_core::paths::AppDirs;
-use amunduh_core::settings::LogLevel;
+use amunduh_core::settings::{Settings, os_downloads_dir};
 use amunduh_core::store::{Store, StoreError};
 use amunduh_core::window::{WindowSize, initial_window_size};
 
@@ -16,6 +19,8 @@ pub const DB_OPEN_FAILED: &str = "Couldn't open the database. Settings and downl
 pub struct Startup {
     /// The open Store, or None if it could not be opened.
     pub store: Option<Rc<Store>>,
+    /// Settings to start with: saved ones, or the initial ones on a fresh database.
+    pub settings: Settings,
     /// Window size to open with.
     pub window_size: WindowSize,
     /// User-facing messages to show as error toasts.
@@ -26,11 +31,17 @@ pub struct Startup {
 
 impl Startup {
     /// A startup that couldn't save anything, with one user-facing problem.
-    fn unsaved(problem: String) -> Self {
+    fn unsaved(problem: String, home: Option<&Path>) -> Self {
+        let (settings, extra) = initial_settings::initial_settings(os_downloads_dir(), home);
+        let mut problems = vec![problem];
+        if let Some(extra) = extra {
+            problems.push(extra);
+        }
         Self {
             store: None,
+            settings,
             window_size: initial_window_size(None),
-            problems: vec![problem],
+            problems,
             log_guard: None,
         }
     }
@@ -46,7 +57,7 @@ pub fn start() -> Startup {
             );
             // File logging isn't running yet, so stderr is the only log available.
             eprintln!("amunduh: {problem}");
-            Startup::unsaved(problem)
+            Startup::unsaved(problem, None)
         }
     }
 }
@@ -62,13 +73,14 @@ pub fn start_in(dirs: &AppDirs) -> Startup {
         );
         // File logging isn't running yet, so stderr is the only log available.
         eprintln!("amunduh: {problem}");
-        return Startup::unsaved(problem);
+        return Startup::unsaved(problem, Some(dirs.home()));
     }
 
     let store = Store::open(&dirs.db_path());
-    let (level, settings_error) = resolve_log_level(store.as_ref());
+    let resolved = resolve_settings(store.as_ref(), dirs.home());
+    let settings = resolved.settings;
 
-    let log_guard = match init_logging(&dirs.logs_dir(), level) {
+    let log_guard = match init_logging(&dirs.logs_dir(), settings.log_level) {
         Ok(guard) => Some(guard),
         Err(e) => {
             problems.push(format!("Couldn't start logging ({e})."));
@@ -80,11 +92,23 @@ pub fn start_in(dirs: &AppDirs) -> Startup {
         tracing::error!(error = %e, path = %dirs.db_path().display(), "could not open the database");
         problems.push(DB_OPEN_FAILED.to_string());
     }
-    if let Some(e) = &settings_error {
+    if let Some(e) = &resolved.load_error {
         tracing::error!(error = %e, "could not read settings");
         problems.push(format!(
             "Couldn't read your settings ({e}). Using the defaults."
         ));
+    }
+    if let Some(problem) = resolved.problem {
+        problems.push(problem);
+    }
+
+    // Saving the initial settings once keeps a missing-Downloads warning from repeating every launch.
+    if resolved.fresh
+        && let Ok(store) = &store
+        && let Err(e) = store.save_settings(&settings)
+    {
+        tracing::error!(error = %e, "could not save the initial settings");
+        problems.push(format!("Couldn't save your settings ({e})."));
     }
 
     let (window_size, size_problem) = resolve_window_size(store.as_ref());
@@ -96,21 +120,49 @@ pub fn start_in(dirs: &AppDirs) -> Startup {
 
     Startup {
         store: store.ok().map(Rc::new),
+        settings,
         window_size,
         problems,
         log_guard,
     }
 }
 
-/// Pick the log level from saved settings, remembering any load error.
-fn resolve_log_level(store: Result<&Store, &StoreError>) -> (LogLevel, Option<StoreError>) {
-    match store {
-        Ok(store) => match store.load_settings() {
-            Ok(Some(settings)) => (settings.log_level, None),
-            Ok(None) => (LogLevel::Info, None),
-            Err(e) => (LogLevel::Info, Some(e)),
-        },
-        Err(_) => (LogLevel::Info, None),
+/// The settings to start with, and what went wrong getting them.
+struct ResolvedSettings {
+    settings: Settings,
+    /// User-facing problem from building the initial settings.
+    problem: Option<String>,
+    /// Saved settings exist but couldn't be read.
+    load_error: Option<StoreError>,
+    /// Nothing was saved yet: the initial settings should be saved now.
+    fresh: bool,
+}
+
+/// Saved settings if readable; otherwise the initial ones.
+fn resolve_settings(store: Result<&Store, &StoreError>, home: &Path) -> ResolvedSettings {
+    let loaded = match store {
+        Ok(store) => store.load_settings(),
+        // The open failure is reported separately; nothing can be saved this session.
+        Err(_) => Ok(None),
+    };
+    let (load_error, fresh) = match loaded {
+        Ok(Some(settings)) => {
+            return ResolvedSettings {
+                settings,
+                problem: None,
+                load_error: None,
+                fresh: false,
+            };
+        }
+        Ok(None) => (None, store.is_ok()),
+        Err(e) => (Some(e), false),
+    };
+    let (settings, problem) = initial_settings::initial_settings(os_downloads_dir(), Some(home));
+    ResolvedSettings {
+        settings,
+        problem,
+        load_error,
+        fresh,
     }
 }
 

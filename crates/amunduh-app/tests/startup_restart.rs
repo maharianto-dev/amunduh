@@ -1,5 +1,7 @@
 use amunduh_app::startup::start_in;
+use amunduh_core::default_format::DefaultFormat;
 use amunduh_core::paths::AppDirs;
+use amunduh_core::settings::{LogLevel, Theme};
 use amunduh_core::window::WindowSize;
 
 #[test]
@@ -30,4 +32,27 @@ fn window_size_is_restored_after_restart() {
             height: 850.0
         }
     );
+}
+
+#[test]
+fn changed_settings_are_restored_after_restart() {
+    let home = tempfile::tempdir().unwrap();
+    let dirs = AppDirs::under_home(home.path());
+
+    let first = start_in(&dirs);
+    let mut changed = first.settings.clone();
+    changed.format = DefaultFormat::AudioOnly.to_choice();
+    changed.download_dir = home.path().join("Videos");
+    changed.theme = Theme::Dark;
+    changed.log_level = LogLevel::Debug;
+    first
+        .store
+        .as_ref()
+        .unwrap()
+        .save_settings(&changed)
+        .unwrap();
+    drop(first);
+
+    let second = start_in(&dirs);
+    assert_eq!(second.settings, changed);
 }

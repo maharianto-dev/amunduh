@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AppDirs {
     root: PathBuf,
+    home: PathBuf,
 }
 
 impl AppDirs {
@@ -11,6 +12,7 @@ impl AppDirs {
     pub fn under_home(home: &Path) -> Self {
         Self {
             root: home.join(".config").join("amunduh"),
+            home: home.to_path_buf(),
         }
     }
 
@@ -23,6 +25,11 @@ impl AppDirs {
     /// The app data root directory.
     pub fn root(&self) -> &Path {
         &self.root
+    }
+
+    /// The user's home directory these dirs live under.
+    pub fn home(&self) -> &Path {
+        &self.home
     }
 
     /// Directory for log files: `<root>/logs`.
@@ -73,6 +80,7 @@ mod tests {
         let home = Path::new("/home/user");
         let app = AppDirs::under_home(home);
         assert_eq!(app.root(), Path::new("/home/user/.config/amunduh"));
+        assert_eq!(app.home(), Path::new("/home/user"));
         assert_eq!(
             app.logs_dir(),
             PathBuf::from("/home/user/.config/amunduh/logs")

@@ -8,8 +8,9 @@ use freya::prelude::*;
 
 use crate::app_context::AppContext;
 use crate::app_with;
+use crate::os_theme::watch_os_theme;
 use crate::startup::Startup;
-use crate::{PickTool, ToolEnv};
+use crate::{PickFolder, PickTool, SetLogLevel, SettingsEnv, ToolEnv};
 
 /// Build the main window from startup; also returns the log guard to keep alive.
 pub fn main_window(startup: Startup) -> (WindowConfig, Option<LogGuard>) {
@@ -32,7 +33,41 @@ pub fn main_window(startup: Startup) -> (WindowConfig, Option<LogGuard>) {
     });
     let tools = ToolEnv::new(startup.store.clone(), search_path, pick);
 
-    let ctx = AppContext::new(problems, startup.window_size, tools);
+    let (os_prefers_dark, theme_problem) = watch_os_theme();
+    if let Some(problem) = theme_problem {
+        tracing::warn!(%problem, "could not watch the OS theme");
+        problems.push(problem);
+    }
+    let pick_folder: PickFolder = Rc::new(|| {
+        rfd::FileDialog::new()
+            .set_title("Choose Download Directory")
+            .pick_folder()
+    });
+    let set_log_level: SetLogLevel = match startup.log_guard.as_ref() {
+        Some(guard) => {
+            let handle = guard.level_handle();
+            Rc::new(move |level| {
+                handle
+                    .set(level)
+                    .map_err(|e| format!("Couldn't change the log level ({e})."))
+            })
+        }
+        None => Rc::new(|_| {
+            Err(
+                "Logging isn't running, so the log level can't be changed this session."
+                    .to_string(),
+            )
+        }),
+    };
+    let settings = SettingsEnv::new(
+        startup.settings,
+        startup.store.clone(),
+        pick_folder,
+        set_log_level,
+        os_prefers_dark,
+    );
+
+    let ctx = AppContext::new(problems, startup.window_size, tools, settings);
     let tracked = ctx.window_size();
     let store = startup.store;
 

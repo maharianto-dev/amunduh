@@ -4,7 +4,7 @@ use amunduh_core::window::DEFAULT_WINDOW_SIZE;
 use freya_testing::TestingRunner;
 
 use super::fake_tools::FakeTools;
-use super::support::{label_center, label_containing, label_exists, launch_app_with};
+use super::support::{label_center, label_containing, label_exists, launch_app_with, no_settings};
 
 fn open_settings(test: &mut TestingRunner) {
     let (x, y) = label_center(test, "Settings");
@@ -15,7 +15,7 @@ fn open_settings(test: &mut TestingRunner) {
 #[test]
 fn settings_shows_tool_path_version_and_source() {
     let tools = FakeTools::new().with_tool("yt-dlp", "2026.11.01");
-    let ctx = AppContext::new(Vec::new(), DEFAULT_WINDOW_SIZE, tools.env());
+    let ctx = AppContext::new(Vec::new(), DEFAULT_WINDOW_SIZE, tools.env(), no_settings());
     let mut test = launch_app_with(move || app_with(ctx.clone()));
 
     open_settings(&mut test);
@@ -30,7 +30,12 @@ fn settings_shows_tool_path_version_and_source() {
 fn choosing_an_invalid_binary_shows_error_and_keeps_previous_value() {
     let tools = FakeTools::new().with_tool("yt-dlp", "2026.11.01");
     let broken = tools.broken_tool("yt-dlp");
-    let ctx = AppContext::new(Vec::new(), DEFAULT_WINDOW_SIZE, tools.env_picking(broken));
+    let ctx = AppContext::new(
+        Vec::new(),
+        DEFAULT_WINDOW_SIZE,
+        tools.env_picking(broken),
+        no_settings(),
+    );
     let mut test = launch_app_with(move || app_with(ctx.clone()));
 
     open_settings(&mut test);
@@ -55,6 +60,7 @@ fn valid_choice_is_saved_and_survives_restart() {
         Vec::new(),
         DEFAULT_WINDOW_SIZE,
         tools.env_with_store(tools.store(), Some(chosen.clone())),
+        no_settings(),
     );
     let mut test = launch_app_with(move || app_with(ctx.clone()));
 
@@ -77,6 +83,7 @@ fn valid_choice_is_saved_and_survives_restart() {
         Vec::new(),
         DEFAULT_WINDOW_SIZE,
         tools.env_with_store(tools.store(), None),
+        no_settings(),
     );
     let mut test = launch_app_with(move || app_with(ctx.clone()));
 
@@ -93,6 +100,7 @@ fn invalid_choice_is_not_saved() {
         Vec::new(),
         DEFAULT_WINDOW_SIZE,
         tools.env_with_store(tools.store(), Some(broken)),
+        no_settings(),
     );
     let mut test = launch_app_with(move || app_with(ctx.clone()));
 
@@ -116,6 +124,7 @@ fn use_auto_detect_forgets_the_chosen_path() {
         Vec::new(),
         DEFAULT_WINDOW_SIZE,
         tools.env_with_store(tools.store(), None),
+        no_settings(),
     );
     let mut test = launch_app_with(move || app_with(ctx.clone()));
 
@@ -136,7 +145,12 @@ fn use_auto_detect_forgets_the_chosen_path() {
 fn choice_error_clears_after_redetect() {
     let tools = FakeTools::new().with_tool("yt-dlp", "2026.11.01");
     let broken = tools.broken_tool("yt-dlp");
-    let ctx = AppContext::new(Vec::new(), DEFAULT_WINDOW_SIZE, tools.env_picking(broken));
+    let ctx = AppContext::new(
+        Vec::new(),
+        DEFAULT_WINDOW_SIZE,
+        tools.env_picking(broken),
+        no_settings(),
+    );
     let mut test = launch_app_with(move || app_with(ctx.clone()));
 
     open_settings(&mut test);
@@ -159,7 +173,7 @@ fn choice_error_clears_after_redetect() {
 #[test]
 fn redetect_finds_a_tool_added_after_startup() {
     let tools = FakeTools::new();
-    let ctx = AppContext::new(Vec::new(), DEFAULT_WINDOW_SIZE, tools.env());
+    let ctx = AppContext::new(Vec::new(), DEFAULT_WINDOW_SIZE, tools.env(), no_settings());
     let mut test = launch_app_with(move || app_with(ctx.clone()));
 
     open_settings(&mut test);
