@@ -1,19 +1,24 @@
 use freya::prelude::*;
 
+mod appearance_section;
+mod defaults_section;
 mod tool_row;
 
 use crate::tools_state::use_tools;
 use amunduh_core::tools::Tool;
 
-/// The Settings page. Only the Tools section exists so far.
+/// The Settings page: Defaults, Appearance and Tools.
 #[derive(PartialEq)]
 pub(crate) struct SettingsPage;
 
 impl Component for SettingsPage {
     fn render(&self) -> impl IntoElement {
         let tools = use_tools();
-        let mut children: Vec<Element> = Vec::new();
-        children.push(label().text("Settings").font_size(24.).into_element());
+        let mut children: Vec<Element> = vec![
+            label().text("Settings").font_size(24.).into_element(),
+            defaults_section::DefaultsSection.into_element(),
+            appearance_section::AppearanceSection.into_element(),
+        ];
         children.push(
             rect()
                 .horizontal()
@@ -40,9 +45,8 @@ impl Component for SettingsPage {
         for tool in Tool::ALL {
             children.push(tool_row::ToolRow { tool }.into_element());
         }
-        rect()
+        ScrollView::new()
             .expanded()
-            .vertical()
             .spacing(16.)
             .children(children)
             .into_element()

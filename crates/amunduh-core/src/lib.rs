@@ -1,5 +1,6 @@
 //! Domain logic for Amunduh; no GUI dependencies.
 
+pub mod default_format;
 pub mod download;
 pub mod format;
 pub mod logging;

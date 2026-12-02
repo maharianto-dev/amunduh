@@ -5,6 +5,7 @@ use amunduh_core::window::WindowSize;
 use freya::prelude::*;
 
 use crate::Toasts;
+use crate::settings_env::SettingsEnv;
 use crate::tool_env::ToolEnv;
 
 /// Data the root component needs from startup.
@@ -13,16 +14,23 @@ pub struct AppContext {
     problems: Rc<[String]>,
     window_size: Rc<Cell<WindowSize>>,
     tools: ToolEnv,
+    settings: SettingsEnv,
 }
 
 impl AppContext {
     /// `problems` become error toasts; `window_size` is the size the window opens with;
-    /// `tools` feeds Tool detection.
-    pub fn new(problems: Vec<String>, window_size: WindowSize, tools: ToolEnv) -> Self {
+    /// `tools` feeds Tool detection; `settings` feeds the Settings page and theme.
+    pub fn new(
+        problems: Vec<String>,
+        window_size: WindowSize,
+        tools: ToolEnv,
+        settings: SettingsEnv,
+    ) -> Self {
         Self {
             problems: problems.into(),
             window_size: Rc::new(Cell::new(window_size)),
             tools,
+            settings,
         }
     }
 
@@ -38,6 +46,11 @@ impl AppContext {
     /// The environment Tool detection uses: Store, search PATH and picker.
     pub fn tool_env(&self) -> ToolEnv {
         self.tools.clone()
+    }
+
+    /// The environment the Settings page and theme use.
+    pub fn settings_env(&self) -> SettingsEnv {
+        self.settings.clone()
     }
 }
 

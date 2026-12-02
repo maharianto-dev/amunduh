@@ -8,6 +8,7 @@ publish = false
 
 [dependencies]
 amunduh-core.workspace = true
+dark-light.workspace = true
 freya.workspace = true
 rfd.workspace = true
 tracing.workspace = true
