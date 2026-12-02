@@ -4,6 +4,7 @@ pub mod default_format;
 pub mod download;
 pub mod filename_template;
 pub mod format;
+pub mod format_menu;
 pub mod logging;
 pub mod parse;
 pub mod paths;

@@ -1,14 +1,19 @@
 use amunduh_core::tools::{Tool, ToolStatus};
 use freya::prelude::*;
 
+use super::format_choice_form::FormatChoiceForm;
 use super::metadata_card::metadata_card;
 use super::video_fetch::{FetchState, INVALID_INPUT, use_video_fetch};
+use crate::page::Page;
 use crate::tools_state::use_tools;
 
 /// The URL input row: a text field plus a Fetch button, with the
 /// fetch result (error, loading, or Video Metadata card) below.
 #[derive(PartialEq)]
-pub(crate) struct VideoEntry;
+pub(crate) struct VideoEntry {
+    /// Lets the ffmpeg hint open Settings.
+    pub(crate) page: State<Page>,
+}
 
 impl Component for VideoEntry {
     fn render(&self) -> impl IntoElement {
@@ -62,6 +67,17 @@ impl Component for VideoEntry {
             }
             FetchState::Loaded(meta) => {
                 children.push(metadata_card(&meta));
+                // Keyed by video id so a new video starts from a fresh Format Choice.
+                let key = meta.id.clone();
+                children.push(
+                    rect()
+                        .key(key)
+                        .child(FormatChoiceForm {
+                            meta,
+                            page: self.page,
+                        })
+                        .into_element(),
+                );
             }
         }
         rect()

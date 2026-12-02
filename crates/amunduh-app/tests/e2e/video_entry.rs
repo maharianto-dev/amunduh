@@ -23,7 +23,7 @@ fn launch_with_tools(tools: FakeTools) -> (TestingRunner, FakeTools) {
 }
 
 /// Types `input` into the URL field and presses Fetch.
-fn enter_video(test: &mut TestingRunner, input: &str) {
+pub(super) fn enter_video(test: &mut TestingRunner, input: &str) {
     let (x, y) = label_center(test, "Fetch");
     test.click_cursor((x - 200., y)); // focus the input left of the button
     test.sync_and_update();
@@ -34,7 +34,7 @@ fn enter_video(test: &mut TestingRunner, input: &str) {
 }
 
 /// Polls until a label `text` exists or 10 s pass; returns whether it appeared.
-fn wait_for_label(test: &mut TestingRunner, text: &str) -> bool {
+pub(super) fn wait_for_label(test: &mut TestingRunner, text: &str) -> bool {
     for _ in 0..200 {
         if label_exists(test, text) {
             return true;
