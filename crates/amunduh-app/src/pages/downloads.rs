@@ -1,6 +1,8 @@
 use amunduh_core::filename_template::PreviewData;
 use freya::prelude::*;
 
+mod format_choice_form;
+mod format_select;
 mod metadata_card;
 mod tool_banner;
 mod video_entry;
@@ -41,7 +43,7 @@ impl Component for DownloadsPage {
             ));
         }
         children.push(label().text("Downloads").font_size(24.).into_element());
-        children.push(video_entry::VideoEntry.into_element());
+        children.push(video_entry::VideoEntry { page: self.page }.into_element());
         children.push(label().text("Filename").font_size(16.).into_element());
         children.push(
             TemplateBuilder {

@@ -47,7 +47,7 @@ The pair of video selection and audio selection for a Download, where each side 
 _Avoid_: Quality, preset
 
 **Generic Format**:
-A yt-dlp selector that resolves per Video, such as "best video" or "best audio".
+A yt-dlp selector that resolves per Video: "best video" (`bv`), "best audio" (`ba`), or "best combined" (`b`, the best single file that already has video and audio, so it needs no Merging).
 _Avoid_: Auto format, preset
 
 **Specific Format**:
@@ -57,6 +57,10 @@ _Avoid_: Stream, track
 **Combined Format**:
 A Specific Format that carries both video and audio, so no audio selection is needed.
 _Avoid_: Progressive, muxed
+
+**Merging**:
+Joining a separate video stream and a separate audio stream into one file, done by ffmpeg. A Format Choice with both sides set needs Merging.
+_Avoid_: Muxing, combining
 
 ## Output
 

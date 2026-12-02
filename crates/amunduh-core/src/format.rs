@@ -10,6 +10,8 @@ pub enum GenericFormat {
     BestVideo,
     /// The best available audio stream.
     BestAudio,
+    /// The best single file that already has both video and audio (no Merging needed).
+    BestCombined,
 }
 
 impl GenericFormat {
@@ -18,6 +20,16 @@ impl GenericFormat {
         match self {
             Self::BestVideo => "best_video",
             Self::BestAudio => "best_audio",
+            Self::BestCombined => "best_combined",
+        }
+    }
+
+    /// The yt-dlp `-f` selector: `bv`, `ba` or `b`.
+    pub fn selector(self) -> &'static str {
+        match self {
+            Self::BestVideo => "bv",
+            Self::BestAudio => "ba",
+            Self::BestCombined => "b",
         }
     }
 }
@@ -28,6 +40,7 @@ impl FromStr for GenericFormat {
         match s {
             "best_video" => Ok(Self::BestVideo),
             "best_audio" => Ok(Self::BestAudio),
+            "best_combined" => Ok(Self::BestCombined),
             _ => Err(UnknownVariant {
                 kind: "generic format",
                 value: s.to_string(),
@@ -51,6 +64,14 @@ impl Selection {
         match self {
             Self::Generic(g) => format!("generic:{}", g.as_str()),
             Self::Specific(id) => format!("specific:{id}"),
+        }
+    }
+
+    /// The yt-dlp `-f` selector for this side alone.
+    pub fn selector(&self) -> &str {
+        match self {
+            Self::Generic(g) => g.selector(),
+            Self::Specific(id) => id,
         }
     }
 }
@@ -105,6 +126,21 @@ impl FormatChoice {
     pub fn audio(&self) -> Option<&Selection> {
         self.audio.as_ref()
     }
+
+    /// The yt-dlp `-f` selector: `video+audio` when both sides are set, else the one set side.
+    pub fn selector(&self) -> String {
+        match (&self.video, &self.audio) {
+            (Some(v), Some(a)) => format!("{}+{}", v.selector(), a.selector()),
+            (Some(v), None) => v.selector().to_string(),
+            (None, Some(a)) => a.selector().to_string(),
+            (None, None) => unreachable!("FormatChoice::new rejects an empty choice"),
+        }
+    }
+
+    /// Whether yt-dlp must merge a separate video and audio stream (needs ffmpeg).
+    pub fn needs_merging(&self) -> bool {
+        self.video.is_some() && self.audio.is_some()
+    }
 }
 
 /// Returned when a Format Choice is built with neither video nor audio.
@@ -116,11 +152,20 @@ pub struct EmptyFormatChoice;
 mod tests {
     use super::*;
 
+    fn generic(g: GenericFormat) -> Option<Selection> {
+        Some(Selection::Generic(g))
+    }
+
+    fn specific(id: &str) -> Option<Selection> {
+        Some(Selection::Specific(id.to_string()))
+    }
+
     #[test]
     fn selection_text_round_trips() {
         for sel in [
             Selection::Generic(GenericFormat::BestVideo),
             Selection::Generic(GenericFormat::BestAudio),
+            Selection::Generic(GenericFormat::BestCombined),
             Selection::Specific("137".to_string()),
         ] {
             assert_eq!(sel.to_text().parse::<Selection>().unwrap(), sel);
@@ -146,6 +191,50 @@ mod tests {
         assert_eq!(
             c.audio(),
             Some(&Selection::Generic(GenericFormat::BestAudio))
+        );
+    }
+
+    #[test]
+    fn selector_best_video_and_audio() {
+        assert_eq!(FormatChoice::best_video_and_audio().selector(), "bv+ba");
+    }
+
+    #[test]
+    fn selector_best_combined() {
+        let c = FormatChoice::new(generic(GenericFormat::BestCombined), None).unwrap();
+        assert_eq!(c.selector(), "b");
+    }
+
+    #[test]
+    fn selector_audio_only() {
+        let c = FormatChoice::new(None, generic(GenericFormat::BestAudio)).unwrap();
+        assert_eq!(c.selector(), "ba");
+    }
+
+    #[test]
+    fn selector_specific_ids() {
+        let c = FormatChoice::new(specific("137"), specific("251")).unwrap();
+        assert_eq!(c.selector(), "137+251");
+    }
+
+    #[test]
+    fn selector_combined_specific() {
+        let c = FormatChoice::new(specific("18"), None).unwrap();
+        assert_eq!(c.selector(), "18");
+    }
+
+    #[test]
+    fn needs_merging_only_with_both_sides() {
+        assert!(FormatChoice::best_video_and_audio().needs_merging());
+        assert!(
+            !FormatChoice::new(specific("18"), None)
+                .unwrap()
+                .needs_merging()
+        );
+        assert!(
+            !FormatChoice::new(None, generic(GenericFormat::BestAudio))
+                .unwrap()
+                .needs_merging()
         );
     }
 }
