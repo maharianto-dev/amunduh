@@ -1,5 +1,6 @@
 //! App-wide Settings (Defaults, Theme, Log level), saved to the database on every change.
 use amunduh_core::default_format::DefaultFormat;
+use amunduh_core::filename_template::FilenameTemplate;
 use amunduh_core::settings::{LogLevel, Settings, Theme as AppTheme};
 use freya::prelude::*;
 
@@ -36,6 +37,11 @@ impl SettingsState {
     /// Sets the theme and saves it.
     pub(crate) fn set_theme(&self, theme: AppTheme) -> Result<(), String> {
         self.update(|s| s.theme = theme)
+    }
+
+    /// Sets the default Filename Template and saves it. The builder never passes an empty one.
+    pub(crate) fn set_filename_template(&self, template: FilenameTemplate) -> Result<(), String> {
+        self.update(|s| s.filename_template = template)
     }
 
     /// Switches the running log level, then saves it. If switching fails nothing changes.

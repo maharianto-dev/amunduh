@@ -1,6 +1,7 @@
 use std::path::PathBuf;
 use std::str::FromStr;
 
+use crate::filename_template::FilenameTemplate;
 use crate::format::FormatChoice;
 use crate::parse::UnknownVariant;
 
@@ -76,9 +77,6 @@ impl FromStr for LogLevel {
     }
 }
 
-/// Default yt-dlp output template for new downloads.
-pub const INITIAL_FILENAME_TEMPLATE: &str = "%(title)s [%(id)s].%(ext)s";
-
 /// The Defaults and app preferences saved between launches.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Settings {
@@ -86,8 +84,8 @@ pub struct Settings {
     pub format: FormatChoice,
     /// Directory new downloads are saved into.
     pub download_dir: PathBuf,
-    /// yt-dlp output template for filenames.
-    pub filename_template: String,
+    /// Default Filename Template.
+    pub filename_template: FilenameTemplate,
     /// Application theme.
     pub theme: Theme,
     /// Log level.
@@ -100,7 +98,7 @@ impl Settings {
         Self {
             format: FormatChoice::best_video_and_audio(),
             download_dir,
-            filename_template: INITIAL_FILENAME_TEMPLATE.to_string(),
+            filename_template: FilenameTemplate::initial(),
             theme: Theme::System,
             log_level: LogLevel::Info,
         }
@@ -130,7 +128,7 @@ mod tests {
         let s = Settings::initial(dir.clone());
         assert_eq!(s.format, FormatChoice::best_video_and_audio());
         assert_eq!(s.download_dir, dir);
-        assert_eq!(s.filename_template, INITIAL_FILENAME_TEMPLATE);
+        assert_eq!(s.filename_template.to_ytdlp(), "%(title)s [%(id)s].%(ext)s");
         assert_eq!(s.theme, Theme::System);
         assert_eq!(s.log_level, LogLevel::Info);
     }

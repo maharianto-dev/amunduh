@@ -37,6 +37,18 @@ where
     test
 }
 
+/// Launches the given app function in a 1000x1600 test window, tall enough that the
+/// whole Settings page fits without scrolling, and syncs once.
+pub(crate) fn launch_tall_app_with<F, E>(app: F) -> TestingRunner
+where
+    F: Fn() -> E + 'static,
+    E: IntoElement,
+{
+    let mut test = TestingRunner::new(app, Size2D::new(1000., 1600.), |_| {}, 1.0).0;
+    test.sync_and_update();
+    test
+}
+
 /// Launches the app in a 1000x700 test window and syncs once.
 pub(crate) fn launch_app() -> TestingRunner {
     launch_app_with(amunduh_app::app)

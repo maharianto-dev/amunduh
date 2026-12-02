@@ -24,6 +24,9 @@ pub enum StoreError {
     /// A stored Format Choice has neither side.
     #[error("stored format choice is empty: {0}")]
     EmptyFormatChoice(#[from] crate::format::EmptyFormatChoice),
+    /// A stored Filename Template cannot be parsed.
+    #[error("stored filename template is invalid: {0}")]
+    Template(#[from] crate::filename_template::TemplateParseError),
     /// A path cannot be stored because it is not valid UTF-8.
     #[error("path is not valid UTF-8: {}", .0.display())]
     NonUtf8Path(PathBuf),

@@ -4,7 +4,9 @@ use amunduh_core::window::DEFAULT_WINDOW_SIZE;
 use freya_testing::TestingRunner;
 
 use super::fake_tools::FakeTools;
-use super::support::{label_center, label_containing, label_exists, launch_app_with, no_settings};
+use super::support::{
+    label_center, label_containing, label_exists, launch_tall_app_with, no_settings,
+};
 
 fn open_settings(test: &mut TestingRunner) {
     let (x, y) = label_center(test, "Settings");
@@ -12,11 +14,18 @@ fn open_settings(test: &mut TestingRunner) {
     test.sync_and_update();
 }
 
+/// Clicks the label with `text` (the tall window means it is always on screen).
+fn click(test: &mut TestingRunner, text: &str) {
+    let point = label_center(test, text);
+    test.click_cursor(point);
+    test.sync_and_update();
+}
+
 #[test]
 fn settings_shows_tool_path_version_and_source() {
     let tools = FakeTools::new().with_tool("yt-dlp", "2026.11.01");
     let ctx = AppContext::new(Vec::new(), DEFAULT_WINDOW_SIZE, tools.env(), no_settings());
-    let mut test = launch_app_with(move || app_with(ctx.clone()));
+    let mut test = launch_tall_app_with(move || app_with(ctx.clone()));
 
     open_settings(&mut test);
 
@@ -36,14 +45,12 @@ fn choosing_an_invalid_binary_shows_error_and_keeps_previous_value() {
         tools.env_picking(broken),
         no_settings(),
     );
-    let mut test = launch_app_with(move || app_with(ctx.clone()));
+    let mut test = launch_tall_app_with(move || app_with(ctx.clone()));
 
     open_settings(&mut test);
 
     // Click the first "Choose…" button (the yt-dlp row).
-    let (x, y) = label_center(&test, "Choose…");
-    test.click_cursor((x, y));
-    test.sync_and_update();
+    click(&mut test, "Choose…");
 
     assert!(label_containing(&test, "boom: not a real tool"));
     // The previous values are still shown.
@@ -62,14 +69,12 @@ fn valid_choice_is_saved_and_survives_restart() {
         tools.env_with_store(tools.store(), Some(chosen.clone())),
         no_settings(),
     );
-    let mut test = launch_app_with(move || app_with(ctx.clone()));
+    let mut test = launch_tall_app_with(move || app_with(ctx.clone()));
 
     open_settings(&mut test);
 
     // Click the first "Choose…" button (the yt-dlp row).
-    let (x, y) = label_center(&test, "Choose…");
-    test.click_cursor((x, y));
-    test.sync_and_update();
+    click(&mut test, "Choose…");
 
     assert!(label_exists(&test, "2027.01.01 · Set by you"));
     assert_eq!(
@@ -85,7 +90,7 @@ fn valid_choice_is_saved_and_survives_restart() {
         tools.env_with_store(tools.store(), None),
         no_settings(),
     );
-    let mut test = launch_app_with(move || app_with(ctx.clone()));
+    let mut test = launch_tall_app_with(move || app_with(ctx.clone()));
 
     open_settings(&mut test);
 
@@ -102,14 +107,12 @@ fn invalid_choice_is_not_saved() {
         tools.env_with_store(tools.store(), Some(broken)),
         no_settings(),
     );
-    let mut test = launch_app_with(move || app_with(ctx.clone()));
+    let mut test = launch_tall_app_with(move || app_with(ctx.clone()));
 
     open_settings(&mut test);
 
     // Click the first "Choose…" button (the yt-dlp row).
-    let (x, y) = label_center(&test, "Choose…");
-    test.click_cursor((x, y));
-    test.sync_and_update();
+    click(&mut test, "Choose…");
 
     assert!(label_containing(&test, "boom: not a real tool"));
     assert_eq!(tools.store().load_tool_path(Tool::YtDlp).unwrap(), None);
@@ -126,16 +129,14 @@ fn use_auto_detect_forgets_the_chosen_path() {
         tools.env_with_store(tools.store(), None),
         no_settings(),
     );
-    let mut test = launch_app_with(move || app_with(ctx.clone()));
+    let mut test = launch_tall_app_with(move || app_with(ctx.clone()));
 
     open_settings(&mut test);
 
     assert!(label_exists(&test, "2027.01.01 · Set by you"));
 
     // Click the yt-dlp row's "Use Auto-Detect" button.
-    let (x, y) = label_center(&test, "Use Auto-Detect");
-    test.click_cursor((x, y));
-    test.sync_and_update();
+    click(&mut test, "Use Auto-Detect");
 
     assert!(label_exists(&test, "2026.11.01 · Found automatically"));
     assert_eq!(tools.store().load_tool_path(Tool::YtDlp).unwrap(), None);
@@ -151,21 +152,17 @@ fn choice_error_clears_after_redetect() {
         tools.env_picking(broken),
         no_settings(),
     );
-    let mut test = launch_app_with(move || app_with(ctx.clone()));
+    let mut test = launch_tall_app_with(move || app_with(ctx.clone()));
 
     open_settings(&mut test);
 
     // Click the first "Choose…" button (the yt-dlp row).
-    let (x, y) = label_center(&test, "Choose…");
-    test.click_cursor((x, y));
-    test.sync_and_update();
+    click(&mut test, "Choose…");
 
     assert!(label_containing(&test, "boom: not a real tool"));
 
     // Re-detect clears the failed choice's error.
-    let (x, y) = label_center(&test, "Re-detect");
-    test.click_cursor((x, y));
-    test.sync_and_update();
+    click(&mut test, "Re-detect");
 
     assert!(!label_containing(&test, "boom: not a real tool"));
 }
@@ -174,7 +171,7 @@ fn choice_error_clears_after_redetect() {
 fn redetect_finds_a_tool_added_after_startup() {
     let tools = FakeTools::new();
     let ctx = AppContext::new(Vec::new(), DEFAULT_WINDOW_SIZE, tools.env(), no_settings());
-    let mut test = launch_app_with(move || app_with(ctx.clone()));
+    let mut test = launch_tall_app_with(move || app_with(ctx.clone()));
 
     open_settings(&mut test);
 
@@ -182,9 +179,7 @@ fn redetect_finds_a_tool_added_after_startup() {
     assert!(label_exists(&test, "Not found on this computer."));
 
     tools.add_tool("ffmpeg", "ffmpeg version 7.1");
-    let (x, y) = label_center(&test, "Re-detect");
-    test.click_cursor((x, y));
-    test.sync_and_update();
+    click(&mut test, "Re-detect");
 
     assert!(label_exists(
         &test,
