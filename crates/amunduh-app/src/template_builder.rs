@@ -72,7 +72,7 @@ fn palette(parts: State<Vec<Part>>, edit: EventHandler<Vec<Part>>) -> Element {
                     next.push(Part::Token(token));
                     edit.call(next);
                 })
-                .child(label().text(format!("+ {}", token.label())))
+                .child(label().text(format!("+ {}", token.label())).max_lines(1))
                 .into_element()
         })
         .collect();
@@ -84,7 +84,7 @@ fn palette(parts: State<Vec<Part>>, edit: EventHandler<Vec<Part>>) -> Element {
                 next.push(Part::Literal(String::new()));
                 edit.call(next);
             })
-            .child("+ Text")
+            .child(label().text("+ Text").max_lines(1))
             .into_element(),
     );
     rect()
