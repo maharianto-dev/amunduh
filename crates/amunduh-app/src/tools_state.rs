@@ -96,7 +96,7 @@ impl ToolsState {
 
 /// Detects both Tools once and provides ToolsState as context.
 pub(crate) fn use_init_tools(env: ToolEnv) -> ToolsState {
-    // Runs once: detection spawns `--version` and must not repeat on every render.
+    // Runs once: detection spawns each tool's version check and must not repeat on every render.
     let detected = use_hook(|| Tool::ALL.map(|tool| detect(&env, tool)));
     let yt_dlp = use_state(|| detected[0].clone());
     let ffmpeg = use_state(|| detected[1].clone());

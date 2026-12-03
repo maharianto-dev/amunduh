@@ -13,7 +13,10 @@ pub(crate) enum Mode {
 
 impl Mode {
     pub(crate) fn from_args(args: &[String]) -> Self {
-        if args.iter().any(|arg| arg == "--version") {
+        if args
+            .iter()
+            .any(|arg| arg == "--version" || arg == "-version")
+        {
             Self::Version
         } else if args
             .iter()
@@ -86,5 +89,34 @@ fn read_optional(path: &Path) -> Result<Option<String>> {
         Err(error) => {
             Err(anyhow::Error::from(error)).with_context(|| format!("reading {}", path.display()))
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn args(list: &[&str]) -> Vec<String> {
+        list.iter().map(|s| s.to_string()).collect()
+    }
+
+    #[test]
+    fn both_version_spellings_select_version() {
+        assert!(matches!(
+            Mode::from_args(&args(&["--version"])),
+            Mode::Version
+        ));
+        assert!(matches!(
+            Mode::from_args(&args(&["-version"])),
+            Mode::Version
+        ));
+    }
+
+    #[test]
+    fn json_flag_selects_metadata() {
+        assert!(matches!(
+            Mode::from_args(&args(&["-J", "x"])),
+            Mode::Metadata
+        ));
     }
 }
