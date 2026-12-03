@@ -16,7 +16,7 @@ use super::support::{
 };
 
 const EMPTY_MESSAGE: &str = "Add at least one Token or some text.";
-const INITIAL_PREVIEW: &str = "Preview: Sample Video [dQw4w9WgXcQ].mp4";
+const INITIAL_PREVIEW: &str = "Sample Video [dQw4w9WgXcQ].mp4";
 
 /// Launches the app (on the Downloads page) with `env`.
 fn launch(env: SettingsEnv) -> TestingRunner {
@@ -94,7 +94,7 @@ fn builder_adds_reorders_and_removes_parts_with_live_preview() {
     click_label(&mut test, "+ channel");
     assert!(label_exists(
         &test,
-        "Preview: Sample Video [dQw4w9WgXcQ]Sample Channel.mp4"
+        "Sample Video [dQw4w9WgXcQ]Sample Channel.mp4"
     ));
 
     click_label(&mut test, "+ Text");
@@ -102,20 +102,17 @@ fn builder_adds_reorders_and_removes_parts_with_live_preview() {
     test.write_text("_");
     assert!(label_exists(
         &test,
-        "Preview: Sample Video [dQw4w9WgXcQ]Sample Channel_.mp4"
+        "Sample Video [dQw4w9WgXcQ]Sample Channel_.mp4"
     ));
 
     drag_chip(&mut test, "channel", "title");
     assert!(label_exists(
         &test,
-        "Preview: Sample ChannelSample Video [dQw4w9WgXcQ]_.mp4"
+        "Sample ChannelSample Video [dQw4w9WgXcQ]_.mp4"
     ));
 
     click_nth_label(&mut test, "×", 0);
-    assert!(label_exists(
-        &test,
-        "Preview: Sample Video [dQw4w9WgXcQ]_.mp4"
-    ));
+    assert!(label_exists(&test, "Sample Video [dQw4w9WgXcQ]_.mp4"));
 
     for _ in 0..5 {
         click_nth_label(&mut test, "×", 0);
@@ -137,10 +134,7 @@ fn downloads_override_starts_from_the_default_template() {
     ]);
     let (env, _probe) = settings_env(settings, None, None);
     let test = launch(env);
-    assert!(label_exists(
-        &test,
-        "Preview: Sample Channel - 20240131.mp4"
-    ));
+    assert!(label_exists(&test, "Sample Channel - 20240131.mp4"));
 }
 
 #[test]
@@ -165,7 +159,7 @@ fn settings_template_is_saved_and_restored() {
     click_label(&mut test, "Settings");
     assert!(label_exists(
         &test,
-        "Preview: Sample Video [dQw4w9WgXcQ]Sample Channel.mp4"
+        "Sample Video [dQw4w9WgXcQ]Sample Channel.mp4"
     ));
 }
 

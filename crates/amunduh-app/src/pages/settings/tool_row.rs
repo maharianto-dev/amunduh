@@ -1,8 +1,8 @@
 //! One Tool in Settings: where it is, which version, how it was found, and a way to choose another binary.
 use freya::prelude::*;
 
-use crate::palette::ERROR_TEXT;
 use crate::tools_state::use_tools;
+use crate::ui;
 use amunduh_core::tools::{Tool, ToolSource, ToolStatus};
 
 /// One row per Tool showing its path, version, source, a Choose… button, and — when the user set the path — a Use Auto-Detect button.
@@ -21,6 +21,7 @@ fn source_text(source: ToolSource) -> &'static str {
 impl Component for ToolRow {
     fn render(&self) -> impl IntoElement {
         let tools = use_tools();
+        let colors = use_theme().read().colors.clone();
         let mut error = use_state(|| None::<(String, u64)>);
         let tool = self.tool;
 
@@ -30,7 +31,8 @@ impl Component for ToolRow {
         let mut header: Vec<Element> = vec![
             label()
                 .text(tool.to_string())
-                .font_size(16.)
+                .font_size(15.)
+                .font_weight(FontWeight::SEMI_BOLD)
                 .width(Size::flex(1.))
                 .into_element(),
         ];
@@ -72,6 +74,7 @@ impl Component for ToolRow {
                 .horizontal()
                 .content(Content::Flex)
                 .cross_align(Alignment::Center)
+                .spacing(8.)
                 .children(header)
                 .into_element(),
         );
@@ -82,29 +85,45 @@ impl Component for ToolRow {
                 version,
                 source,
             } => {
-                children.push(label().text(path.display().to_string()).into_element());
+                children.push(
+                    label()
+                        .text(path.display().to_string())
+                        .color(colors.text_secondary)
+                        .into_element(),
+                );
                 children.push(
                     label()
                         .text(format!("{version} · {}", source_text(*source)))
+                        .color(colors.text_secondary)
                         .into_element(),
                 );
             }
             ToolStatus::Missing => {
-                children.push(label().text("Not found on this computer.").into_element());
+                children.push(
+                    label()
+                        .text("Not found on this computer.")
+                        .color(colors.text_secondary)
+                        .into_element(),
+                );
             }
             ToolStatus::Invalid {
                 path,
                 source,
                 error: message,
             } => {
-                children.push(label().text(path.display().to_string()).into_element());
+                children.push(
+                    label()
+                        .text(path.display().to_string())
+                        .color(colors.text_secondary)
+                        .into_element(),
+                );
                 children.push(
                     label()
                         .text(format!(
                             "Doesn't work ({}): {message}",
                             source_text(*source)
                         ))
-                        .color(ERROR_TEXT)
+                        .color(colors.error)
                         .into_element(),
                 );
             }
@@ -112,7 +131,7 @@ impl Component for ToolRow {
                 children.push(
                     label()
                         .text(format!("Couldn't check {tool}: {message}"))
-                        .color(ERROR_TEXT)
+                        .color(colors.error)
                         .into_element(),
                 );
             }
@@ -124,17 +143,17 @@ impl Component for ToolRow {
             children.push(
                 label()
                     .text(message.clone())
-                    .color(ERROR_TEXT)
+                    .color(colors.error)
                     .into_element(),
             );
         }
 
         rect()
             .vertical()
+            .width(Size::fill())
             .padding(12.)
-            .corner_radius(8.)
-            .background((40u8, 40u8, 48u8))
-            .color(Color::WHITE)
+            .corner_radius(ui::CARD_RADIUS)
+            .border(Border::new().fill(colors.border).width(1.))
             .spacing(4.)
             .children(children)
             .into_element()

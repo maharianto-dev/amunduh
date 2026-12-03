@@ -4,6 +4,7 @@ use freya::prelude::*;
 
 use super::done_row::done_row;
 use crate::done_list::use_done_list;
+use crate::ui;
 
 /// Shown while no Download is Done.
 pub(crate) const EMPTY: &str = "Finished downloads will appear here.";
@@ -14,15 +15,25 @@ pub(crate) struct DoneTab;
 
 impl Component for DoneTab {
     fn render(&self) -> impl IntoElement {
+        let colors = use_theme().read().colors.clone();
         let done = use_done_list();
         let list = done.rows();
-        let mut column = rect().vertical().spacing(8.);
         if list.is_empty() {
-            column = column.child(label().text(EMPTY));
+            return ui::empty_placeholder(&colors, EMPTY);
         }
+        let mut rows: Vec<Element> = Vec::new();
         for download in &list {
-            column = column.child(done_row(download, done.is_missing(download.id), done));
+            rows.push(done_row(
+                download,
+                done.is_missing(download.id),
+                done,
+                &colors,
+            ));
         }
-        column.into_element()
+        ScrollView::new()
+            .expanded()
+            .spacing(8.)
+            .children(rows)
+            .into_element()
     }
 }

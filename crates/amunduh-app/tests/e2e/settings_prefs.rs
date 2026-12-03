@@ -12,15 +12,22 @@ use amunduh_core::window::DEFAULT_WINDOW_SIZE;
 use freya_testing::prelude::*;
 
 use super::support::{
-    app_is_dark, click_label, label_containing, label_exists, launch_tall_app_with, no_tools,
+    app_is_dark, label_center, label_containing, label_exists, launch_tall_app_with, no_tools,
     settings_env,
 };
+
+/// Clicks the label with `text`; the tall test window shows the whole Settings page.
+fn click(test: &mut TestingRunner, text: &str) {
+    let point = label_center(test, text);
+    test.click_cursor(point);
+    test.sync_and_update();
+}
 
 /// Launches the app with `env` and opens the Settings page.
 fn launch_settings(env: SettingsEnv) -> TestingRunner {
     let ctx = AppContext::new(Vec::new(), DEFAULT_WINDOW_SIZE, no_tools(), env);
     let mut test = launch_tall_app_with(move || app_with(ctx.clone()));
-    click_label(&mut test, "Settings");
+    click(&mut test, "Settings");
     test
 }
 
@@ -56,10 +63,10 @@ fn changed_settings_persist_after_restart() {
 
     let (env, probe) = settings_env(initial, Some(open_store(dir.path())), Some(picked.clone()));
     let mut test = launch_settings(env);
-    click_label(&mut test, "Best audio only");
-    click_label(&mut test, "Browse…");
-    click_label(&mut test, "Dark");
-    click_label(&mut test, "Debug");
+    click(&mut test, "Best audio only");
+    click(&mut test, "Browse…");
+    click(&mut test, "Dark");
+    click(&mut test, "Debug");
     assert_eq!(*probe.log_levels.borrow(), vec![LogLevel::Debug]);
     drop(test);
 
@@ -88,10 +95,10 @@ fn theme_switches_immediately() {
     let mut test = launch_settings(env);
     settle(&mut test);
     assert!(!app_is_dark(&test));
-    click_label(&mut test, "Dark");
+    click(&mut test, "Dark");
     test.sync_and_update();
     assert!(app_is_dark(&test));
-    click_label(&mut test, "Light");
+    click(&mut test, "Light");
     test.sync_and_update();
     assert!(!app_is_dark(&test));
 }
@@ -123,7 +130,7 @@ fn cancelled_folder_picker_keeps_value_without_error() {
 
     let (env, _probe) = settings_env(initial, Some(Rc::clone(&store)), None);
     let mut test = launch_settings(env);
-    click_label(&mut test, "Browse…");
+    click(&mut test, "Browse…");
     settle(&mut test);
     assert!(label_exists(&test, &before));
     assert!(!label_containing(&test, "Couldn't"));

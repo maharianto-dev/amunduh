@@ -5,6 +5,7 @@ mod defaults_section;
 mod tool_row;
 
 use crate::tools_state::use_tools;
+use crate::ui;
 use amunduh_core::tools::Tool;
 
 /// The Settings page: Defaults, Appearance and Tools.
@@ -14,21 +15,17 @@ pub(crate) struct SettingsPage;
 impl Component for SettingsPage {
     fn render(&self) -> impl IntoElement {
         let tools = use_tools();
-        let mut children: Vec<Element> = vec![
-            label().text("Settings").font_size(24.).into_element(),
-            defaults_section::DefaultsSection.into_element(),
-            appearance_section::AppearanceSection.into_element(),
-        ];
-        children.push(
+        let colors = use_theme().read().colors.clone();
+
+        let mut tool_children: Vec<Element> = vec![
             rect()
                 .horizontal()
                 .content(Content::Flex)
                 .cross_align(Alignment::Center)
                 .children([
-                    label()
-                        .text("Tools")
-                        .font_size(18.)
+                    rect()
                         .width(Size::flex(1.))
+                        .child(ui::section_heading(&colors, "Tools"))
                         .into_element(),
                     Button::new()
                         .on_press(move |_| tools.redetect())
@@ -36,19 +33,31 @@ impl Component for SettingsPage {
                         .into_element(),
                 ])
                 .into_element(),
-        );
-        children.push(
-            label()
-                .text("Amunduh uses yt-dlp to download and ffmpeg to merge video and audio.")
-                .into_element(),
-        );
+            ui::muted(
+                &colors,
+                "Amunduh uses yt-dlp to download and ffmpeg to merge video and audio.",
+            ),
+        ];
         for tool in Tool::ALL {
-            children.push(tool_row::ToolRow { tool }.into_element());
+            tool_children.push(tool_row::ToolRow { tool }.into_element());
         }
+
+        let children: Vec<Element> = vec![
+            ui::page_title(&colors, "Settings"),
+            defaults_section::DefaultsSection.into_element(),
+            appearance_section::AppearanceSection.into_element(),
+            ui::card(&colors).children(tool_children).into_element(),
+        ];
         ScrollView::new()
             .expanded()
-            .spacing(16.)
-            .children(children)
+            .child(
+                rect()
+                    .width(Size::fill())
+                    .padding((0., 16., 24., 0.))
+                    .spacing(ui::PAGE_GAP)
+                    .children(children)
+                    .into_element(),
+            )
             .into_element()
     }
 }

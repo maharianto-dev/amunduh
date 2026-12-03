@@ -9,7 +9,6 @@ use super::speed_graph::speed_graph;
 use super::speed_readout::{speed_readout, summary_text};
 use crate::active_run::ActiveRun;
 use crate::download_runner::use_download_runner;
-use crate::palette::ERROR_TEXT;
 
 /// Shown while no Download has run yet.
 pub(crate) const PLACEHOLDER: &str = "Your downloads will appear here.";
@@ -22,6 +21,7 @@ pub(crate) struct RunPanel;
 
 impl Component for RunPanel {
     fn render(&self) -> impl IntoElement {
+        let colors = use_theme().read().colors.clone();
         let runner = use_download_runner();
         let _tick = use_second_tick();
         if let Some(run) = runner.active() {
@@ -32,7 +32,7 @@ impl Component for RunPanel {
                 .vertical()
                 .spacing(8.)
                 .child(label().text(IDLE))
-                .child(finished(&download))
+                .child(finished(&download, &colors))
                 .into_element(),
             None => label().text(PLACEHOLDER).into_element(),
         }
@@ -70,7 +70,7 @@ fn running(run: &ActiveRun, cancel: impl Fn() + 'static) -> Element {
         .into_element()
 }
 
-fn finished(download: &Download) -> Element {
+fn finished(download: &Download, colors: &ColorsSheet) -> Element {
     let state = download.state.label();
     let mut column = rect()
         .vertical()
@@ -83,7 +83,7 @@ fn finished(download: &Download) -> Element {
         column = column.child(label().text(summary_text(summary)));
     }
     if let Some(message) = &download.error_message {
-        column = column.child(label().text(message.clone()).color(ERROR_TEXT));
+        column = column.child(label().text(message.clone()).color(colors.error));
     }
     column.into_element()
 }

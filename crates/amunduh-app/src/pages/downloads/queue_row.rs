@@ -7,7 +7,6 @@ use freya::prelude::*;
 
 use super::thumbnail::{ThumbnailSize, thumbnail};
 use crate::download_runner::DownloadRunner;
-use crate::palette::{CARD_BACKGROUND, ERROR_TEXT};
 
 /// Shown after "Queued" for a Download that will start when the running one ends.
 pub(crate) const WAITING: &str = "Queued · waiting its turn";
@@ -24,7 +23,12 @@ pub(crate) struct RowContext {
 /// A row: checkbox, thumbnail, title, Format Choice summary and state; the
 /// error for a Failed one; Retry for Failed/Cancelled; Remove unless it is running.
 /// Pressing the left part of a Queued row toggles it in `ctx.selected`.
-pub(crate) fn queue_row(download: &Download, waiting: bool, ctx: RowContext) -> Element {
+pub(crate) fn queue_row(
+    download: &Download,
+    waiting: bool,
+    ctx: RowContext,
+    colors: &ColorsSheet,
+) -> Element {
     let RowContext {
         runner,
         selected,
@@ -36,7 +40,7 @@ pub(crate) fn queue_row(download: &Download, waiting: bool, ctx: RowContext) -> 
     let mut text = rect()
         .vertical()
         .spacing(4.)
-        .width(Size::px(400.))
+        .width(Size::px(300.))
         .child(label().text(download.title.clone()))
         .child(
             label()
@@ -55,7 +59,7 @@ pub(crate) fn queue_row(download: &Download, waiting: bool, ctx: RowContext) -> 
             label()
                 .text(message.clone())
                 .font_size(12.)
-                .color(ERROR_TEXT),
+                .color(colors.error),
         );
     }
     let mut pick = Tile::new()
@@ -72,12 +76,14 @@ pub(crate) fn queue_row(download: &Download, waiting: bool, ctx: RowContext) -> 
     let mut row = rect()
         .key(id.0)
         .horizontal()
+        .width(Size::fill())
+        .content(Content::Flex)
         .spacing(8.)
-        .padding(4.)
+        .padding((6., 10., 6., 6.))
         .corner_radius(8.)
         .cross_align(Alignment::Center)
-        .background(CARD_BACKGROUND)
-        .color(Color::WHITE)
+        .background(colors.background)
+        .border(Border::new().fill(colors.border).width(1.))
         .child(pick);
     if matches!(
         download.state,
