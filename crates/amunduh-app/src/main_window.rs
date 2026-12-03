@@ -12,6 +12,11 @@ use crate::os_theme::watch_os_theme;
 use crate::startup::Startup;
 use crate::{PickFolder, PickTool, SetLogLevel, SettingsEnv, ToolEnv};
 
+/// App id; must match the `.desktop` file name in `packaging/linux/`.
+const APP_ID: &str = "dev.maharianto.Amunduh";
+/// Window icon, 256x256 PNG exported from the source artwork.
+const WINDOW_ICON: &[u8] = include_bytes!("../assets/logo-256.png");
+
 /// Build the main window from startup; also returns the log guard to keep alive.
 pub fn main_window(startup: Startup) -> (WindowConfig, Option<LogGuard>) {
     let mut problems = startup.problems;
@@ -74,6 +79,8 @@ pub fn main_window(startup: Startup) -> (WindowConfig, Option<LogGuard>) {
 
     let window = WindowConfig::new(move || app_with(ctx.clone()))
         .with_title("Amunduh")
+        .with_icon(LaunchConfig::window_icon(WINDOW_ICON))
+        .with_app_id(APP_ID)
         .with_size(startup.window_size.width, startup.window_size.height)
         .with_min_size(MIN_WINDOW_SIZE.width, MIN_WINDOW_SIZE.height)
         .with_on_close(move |_, _| {

@@ -8,6 +8,7 @@ use freya::prelude::*;
 use super::queue_row::{RowContext, queue_row};
 use crate::download_runner::use_download_runner;
 use crate::tools_state::use_tools;
+use crate::ui;
 
 /// Shown while the Queue is empty.
 pub(crate) const EMPTY: &str = "The Queue is empty. Add a video with Add to Queue.";
@@ -18,6 +19,7 @@ pub(crate) struct QueueTab;
 
 impl Component for QueueTab {
     fn render(&self) -> impl IntoElement {
+        let colors = use_theme().read().colors.clone();
         let runner = use_download_runner();
         let can_download = use_tools().can_download();
         let mut selected = use_state(HashSet::<DownloadId>::new);
@@ -53,19 +55,37 @@ impl Component for QueueTab {
                     .on_press(move |_| runner.stop_queue())
                     .child("Stop queue"),
             );
-        let mut column = rect().vertical().spacing(8.).child(toolbar);
-        if list.is_empty() {
-            column = column.child(label().text(EMPTY));
-        }
         let row_ctx = RowContext {
             runner,
             selected,
             can_download,
         };
+        let mut rows: Vec<Element> = Vec::new();
         for download in &list {
             let waiting = runner.is_waiting(download.id);
-            column = column.child(queue_row(download, waiting, row_ctx));
+            rows.push(queue_row(download, waiting, row_ctx, &colors));
         }
-        column.into_element()
+        let rows_area = if list.is_empty() {
+            ui::empty_placeholder(&colors, EMPTY)
+        } else {
+            ScrollView::new()
+                .expanded()
+                .spacing(8.)
+                .children(rows)
+                .into_element()
+        };
+        rect()
+            .expanded()
+            .vertical()
+            .content(Content::Flex)
+            .spacing(8.)
+            .child(toolbar)
+            .child(
+                rect()
+                    .width(Size::fill())
+                    .height(Size::flex(1.))
+                    .child(rows_area),
+            )
+            .into_element()
     }
 }

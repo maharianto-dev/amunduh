@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Amunduh
+GenericName=Video Downloader
+Comment=Download videos with yt-dlp
+Exec=amunduh-app
+Icon=dev.maharianto.Amunduh
+Terminal=false
+Categories=Network;AudioVideo;
+StartupWMClass=dev.maharianto.Amunduh

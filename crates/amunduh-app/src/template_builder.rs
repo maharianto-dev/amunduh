@@ -2,6 +2,8 @@
 use amunduh_core::filename_template::{FilenameTemplate, Part, PreviewData, Token};
 use freya::prelude::*;
 
+use crate::ui;
+
 mod chip_row;
 
 /// Shown instead of the preview when the template has no Tokens or text.
@@ -21,6 +23,7 @@ pub(crate) struct TemplateBuilder {
 
 impl Component for TemplateBuilder {
     fn render(&self) -> impl IntoElement {
+        let colors = use_theme().read().colors.clone();
         let parts = use_state(|| self.initial.parts().to_vec());
         let hover = use_state(|| None::<usize>);
         let dragging = *use_drag::<usize>().read();
@@ -39,21 +42,25 @@ impl Component for TemplateBuilder {
         let status = if current.is_empty() {
             label()
                 .text(EMPTY_MESSAGE)
-                .color((200u8, 60, 60))
+                .color(colors.error)
                 .into_element()
         } else {
-            label()
-                .text(format!("Preview: {}", current.preview(&self.preview)))
-                .into_element()
+            label().text(current.preview(&self.preview)).into_element()
         };
 
         rect()
             .vertical()
-            .spacing(8.)
+            .spacing(10.)
             .children([
                 palette(parts, edit.clone()),
                 chip_row::chip_row(parts, hover, dragging, edit),
-                status,
+                rect()
+                    .vertical()
+                    .width(Size::fill())
+                    .spacing(6.)
+                    .child(ui::sub_heading(&colors, "Preview"))
+                    .child(ui::accent_frame(&colors).child(status))
+                    .into_element(),
             ])
             .into_element()
     }

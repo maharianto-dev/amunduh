@@ -8,7 +8,6 @@ use super::finished_time::finished_text;
 use super::speed_readout::summary_text;
 use super::thumbnail::{ThumbnailSize, thumbnail};
 use crate::done_list::DoneList;
-use crate::palette::{CARD_BACKGROUND, ERROR_TEXT};
 
 /// Shown when a Done Download has no saved finish time (logged when the list loads).
 const NO_FINISH_TIME: &str = "No finish time was saved";
@@ -20,31 +19,44 @@ pub(crate) const FILE_MISSING: &str = "File missing";
 /// A row: thumbnail, title, finish time and Speed Summary (which ends with the
 /// file size), then Play, Open folder and Remove, and "File missing" for a
 /// Missing File.
-pub(super) fn done_row(download: &Download, missing: bool, done: DoneList) -> Element {
+pub(super) fn done_row(
+    download: &Download,
+    missing: bool,
+    done: DoneList,
+    colors: &ColorsSheet,
+) -> Element {
     let id = download.id;
     let mut text = rect()
         .vertical()
         .spacing(4.)
-        .width(Size::px(400.))
+        .width(Size::flex(1.))
+        .min_width(Size::px(220.))
         .child(label().text(download.title.clone()))
-        .child(finish_line(download));
+        .child(finish_line(download, colors));
     let summary = match &download.speed_summary {
         Some(summary) => summary_text(summary),
         None => NO_SUMMARY.to_string(),
     };
     text = text.child(label().text(summary).font_size(12.));
     if missing {
-        text = text.child(label().text(FILE_MISSING).font_size(12.).color(ERROR_TEXT));
+        text = text.child(
+            label()
+                .text(FILE_MISSING)
+                .font_size(12.)
+                .color(colors.error),
+        );
     }
     rect()
         .key(download.id.0)
         .horizontal()
+        .width(Size::fill())
+        .content(Content::Flex)
         .spacing(8.)
-        .padding(4.)
+        .padding((6., 10., 6., 6.))
         .corner_radius(8.)
         .cross_align(Alignment::Center)
-        .background(CARD_BACKGROUND)
-        .color(Color::WHITE)
+        .background(colors.background)
+        .border(Border::new().fill(colors.border).width(1.))
         .child(thumbnail(
             &download.video_id,
             download.thumbnail_url.as_deref(),
@@ -66,7 +78,7 @@ pub(super) fn done_row(download: &Download, missing: bool, done: DoneList) -> El
 }
 
 /// "Finished 2026-12-03 14:05" in the user's time zone, or the problem in error colour.
-fn finish_line(download: &Download) -> Element {
+fn finish_line(download: &Download, colors: &ColorsSheet) -> Element {
     let problem = match download
         .finished_at_ms
         .map(|ms| finished_text(ms, TimeZone::system()))
@@ -78,6 +90,6 @@ fn finish_line(download: &Download) -> Element {
     label()
         .text(problem)
         .font_size(12.)
-        .color(ERROR_TEXT)
+        .color(colors.error)
         .into_element()
 }

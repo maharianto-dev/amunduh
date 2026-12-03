@@ -2,6 +2,9 @@ use freya::prelude::*;
 
 use crate::page::Page;
 
+/// App logo shown above the navigation, 128x128 PNG exported from the source artwork.
+static LOGO: &[u8] = include_bytes!("../assets/logo-128.png");
+
 /// Left navigation sidebar with one button per page.
 #[derive(PartialEq)]
 pub(crate) struct Sidebar {
@@ -19,10 +22,26 @@ impl Component for Sidebar {
             .spacing(4.)
             .theme_background()
             .children([
-                nav_button(page, Page::Downloads, "Downloads"),
-                nav_button(page, Page::Settings, "Settings"),
+                logo(),
+                nav_button(page, Page::Downloads, "Downloads").into_element(),
+                nav_button(page, Page::Settings, "Settings").into_element(),
             ])
     }
+}
+
+/// Builds the app logo, centered above the navigation buttons.
+fn logo() -> Element {
+    rect()
+        .width(Size::fill())
+        .center()
+        .margin((8., 0., 12., 0.))
+        .child(
+            ImageViewer::new(ImageSource::from(("amunduh-logo", LOGO)))
+                .width(Size::px(128.))
+                .height(Size::px(128.))
+                .a11y_alt("Amunduh"),
+        )
+        .into_element()
 }
 
 /// Builds a sidebar navigation button for `target`, styled filled when it is the current page.

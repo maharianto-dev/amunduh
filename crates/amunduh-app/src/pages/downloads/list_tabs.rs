@@ -4,6 +4,7 @@ use freya::prelude::*;
 
 use super::done_tab::DoneTab;
 use super::queue_tab::QueueTab;
+use crate::ui;
 
 /// Which list is showing.
 #[derive(Clone, Copy, PartialEq)]
@@ -14,10 +15,14 @@ enum ListTab {
 
 /// The tab buttons, then the chosen tab.
 #[derive(PartialEq)]
-pub(crate) struct ListTabs;
+pub(crate) struct ListTabs {
+    /// Height of the whole card in pixels.
+    pub(crate) height: f32,
+}
 
 impl Component for ListTabs {
     fn render(&self) -> impl IntoElement {
+        let colors = use_theme().read().colors.clone();
         let tab = use_state(|| ListTab::Queue);
         let current = *tab.read();
         let bar = rect()
@@ -29,11 +34,16 @@ impl Component for ListTabs {
             ListTab::Queue => QueueTab.into_element(),
             ListTab::Done => DoneTab.into_element(),
         };
-        rect()
-            .vertical()
-            .spacing(8.)
+        ui::card(&colors)
+            .height(Size::px(self.height))
+            .content(Content::Flex)
             .child(bar)
-            .child(body)
+            .child(
+                rect()
+                    .width(Size::fill())
+                    .height(Size::flex(1.))
+                    .child(body),
+            )
             .into_element()
     }
 }

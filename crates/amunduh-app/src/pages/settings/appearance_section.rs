@@ -3,6 +3,7 @@ use amunduh_core::settings::{LogLevel, Theme as AppTheme};
 use freya::prelude::*;
 
 use crate::settings_state::use_settings;
+use crate::ui;
 use crate::use_toasts;
 
 const THEMES: [(AppTheme, &str); 3] = [
@@ -21,6 +22,7 @@ impl Component for AppearanceSection {
     fn render(&self) -> impl IntoElement {
         let settings = use_settings();
         let toasts = use_toasts();
+        let colors = use_theme().read().colors.clone();
         let current = settings.current();
 
         let themes: Vec<Element> = THEMES
@@ -52,26 +54,48 @@ impl Component for AppearanceSection {
             })
             .collect();
 
+        let card_a = ui::section_card(
+            &colors,
+            "Appearance",
+            vec![
+                rect()
+                    .vertical()
+                    .spacing(6.)
+                    .children([
+                        ui::sub_heading(&colors, "Theme"),
+                        ui::muted(
+                            &colors,
+                            "System follows your operating system's light or dark setting.",
+                        ),
+                        SegmentedButton::new().children(themes).into_element(),
+                    ])
+                    .into_element(),
+            ],
+        );
+        let card_b = ui::section_card(
+            &colors,
+            "Troubleshooting",
+            vec![
+                rect()
+                    .vertical()
+                    .spacing(6.)
+                    .children([
+                        ui::sub_heading(&colors, "Log level"),
+                        ui::muted(
+                            &colors,
+                            "Debug writes more detail to the log files, for troubleshooting.",
+                        ),
+                        SegmentedButton::new().children(levels).into_element(),
+                    ])
+                    .into_element(),
+            ],
+        );
+
         rect()
             .vertical()
-            .spacing(8.)
-            .children([
-                label().text("Appearance").font_size(18.).into_element(),
-                label().text("Theme").font_size(16.).into_element(),
-                label()
-                    .text("System follows your operating system's light or dark setting.")
-                    .into_element(),
-                SegmentedButton::new().children(themes).into_element(),
-                label()
-                    .text("Troubleshooting")
-                    .font_size(18.)
-                    .into_element(),
-                label().text("Log level").font_size(16.).into_element(),
-                label()
-                    .text("Debug writes more detail to the log files, for troubleshooting.")
-                    .into_element(),
-                SegmentedButton::new().children(levels).into_element(),
-            ])
+            .width(Size::fill())
+            .spacing(ui::PAGE_GAP)
+            .children([card_a, card_b])
             .into_element()
     }
 }

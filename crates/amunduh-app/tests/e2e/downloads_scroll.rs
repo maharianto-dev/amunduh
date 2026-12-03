@@ -67,7 +67,8 @@ fn queue_rows_below_the_window_can_be_scrolled_to() {
         if last_remove(&test).1 < 650.0 {
             break;
         }
-        test.scroll((600.0, 400.0), (0.0, -100.0));
+        // Over the Queue card's rows area, which scrolls on its own.
+        test.scroll((500.0, 600.0), (0.0, -100.0));
         test.sync_and_update();
     }
     let point = last_remove(&test);

@@ -2,13 +2,12 @@ use amunduh_core::video_metadata::{VideoMetadata, format_duration};
 use freya::prelude::*;
 
 use super::thumbnail::{ThumbnailSize, thumbnail};
-use crate::palette::CARD_BACKGROUND;
 
 /// The Video Metadata card shown after a successful fetch.
 ///
 /// A horizontal card: the thumbnail on the left, the text column
 /// (title, channel, and duration when known) on the right.
-pub(crate) fn metadata_card(meta: &VideoMetadata) -> Element {
+pub(crate) fn metadata_card(meta: &VideoMetadata, colors: &ColorsSheet) -> Element {
     let mut text_column: Vec<Element> = vec![
         label()
             .text(meta.title.clone())
@@ -25,8 +24,8 @@ pub(crate) fn metadata_card(meta: &VideoMetadata) -> Element {
         .cross_align(Alignment::Center)
         .padding(12.)
         .corner_radius(8.)
-        .background(CARD_BACKGROUND)
-        .color(Color::WHITE)
+        .background(colors.background)
+        .border(Border::new().fill(colors.border).width(1.))
         .child(thumbnail(
             &meta.id,
             meta.thumbnail_url.as_deref(),

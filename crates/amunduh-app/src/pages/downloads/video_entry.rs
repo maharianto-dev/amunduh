@@ -6,7 +6,6 @@ use super::format_choice_form::FormatChoiceForm;
 use super::metadata_card::metadata_card;
 use super::video_fetch::{FetchState, INVALID_INPUT, VideoFetch};
 use crate::page::Page;
-use crate::palette::ERROR_TEXT;
 use crate::settings_state::use_settings;
 use crate::tools_state::use_tools;
 
@@ -22,6 +21,7 @@ pub(crate) struct VideoEntry {
 
 impl Component for VideoEntry {
     fn render(&self) -> impl IntoElement {
+        let colors = use_theme().read().colors.clone();
         let tools = use_tools();
         let ytdlp = match tools.status(Tool::YtDlp) {
             ToolStatus::Ready { path, .. } => Some(path),
@@ -70,16 +70,16 @@ impl Component for VideoEntry {
         match current {
             FetchState::Idle => {}
             FetchState::Invalid => {
-                children.push(error_label(INVALID_INPUT));
+                children.push(error_label(INVALID_INPUT, &colors));
             }
             FetchState::Loading => {
                 children.push(label().text("Fetching video details…").into_element());
             }
             FetchState::Failed(msg) => {
-                children.push(error_label(&msg));
+                children.push(error_label(&msg, &colors));
             }
             FetchState::Loaded(meta) => {
-                children.push(metadata_card(&meta));
+                children.push(metadata_card(&meta, &colors));
                 // Keyed by video id so a new video starts from a fresh Format Choice.
                 let key = meta.id.clone();
                 children.push(
@@ -103,10 +103,10 @@ impl Component for VideoEntry {
 }
 
 /// The error label shown under the URL input.
-fn error_label(text: &str) -> Element {
+fn error_label(text: &str, colors: &ColorsSheet) -> Element {
     label()
         .text(text.to_owned())
         .font_size(16.)
-        .color(ERROR_TEXT)
+        .color(colors.error)
         .into_element()
 }

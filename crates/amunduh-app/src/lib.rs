@@ -27,6 +27,7 @@ mod toasts;
 mod tool_actions;
 mod tool_env;
 mod tools_state;
+mod ui;
 
 pub use app_context::AppContext;
 pub use open_env::OpenPath;
@@ -79,7 +80,7 @@ pub fn app_with(ctx: AppContext) -> impl IntoElement {
                         .into_element(),
                     rect()
                         .expanded()
-                        .padding(24.)
+                        .padding((24., 12., 0., 24.))
                         .child(page_view(page))
                         .into_element(),
                 ])
