@@ -26,3 +26,6 @@ lcov.info
 *.swp
 *~
 .DS_Store
+
+# Source artwork (local only; app assets are exported to crates/amunduh-app/assets/)
+/resources/
