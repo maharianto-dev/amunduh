@@ -1,9 +1,13 @@
 use amunduh_core::filename_template::PreviewData;
 use freya::prelude::*;
 
+mod done_row;
+mod done_tab;
 mod download_now;
+mod finished_time;
 mod format_choice_form;
 mod format_select;
+mod list_tabs;
 mod metadata_card;
 mod queue_row;
 mod queue_tab;
@@ -82,7 +86,7 @@ impl Component for DownloadsPage {
             );
         }
         children.push(run_panel::RunPanel.into_element());
-        children.push(queue_tab::QueueTab.into_element());
+        children.push(list_tabs::ListTabs.into_element());
         // Scrolls: with the Queue the page is taller than the smallest window (960×640).
         ScrollView::new()
             .expanded()

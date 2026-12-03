@@ -12,7 +12,7 @@ use crate::tools_state::use_tools;
 /// Shown while the Queue is empty.
 pub(crate) const EMPTY: &str = "The Queue is empty. Add a video with Add to Queue.";
 
-/// The Queue section under the run panel.
+/// The Queue tab's toolbar and rows.
 #[derive(PartialEq)]
 pub(crate) struct QueueTab;
 
@@ -32,7 +32,6 @@ impl Component for QueueTab {
             .horizontal()
             .spacing(8.)
             .cross_align(Alignment::Center)
-            .child(label().text("Queue").font_size(18.))
             .child(
                 Button::new()
                     .enabled(can_download && !chosen.is_empty())

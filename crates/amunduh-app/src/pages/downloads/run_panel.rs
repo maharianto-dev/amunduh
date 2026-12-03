@@ -9,13 +9,12 @@ use super::speed_graph::speed_graph;
 use super::speed_readout::{speed_readout, summary_text};
 use crate::active_run::ActiveRun;
 use crate::download_runner::use_download_runner;
+use crate::palette::ERROR_TEXT;
 
 /// Shown while no Download has run yet.
 pub(crate) const PLACEHOLDER: &str = "Your downloads will appear here.";
 /// Shown above the last result while nothing is running.
 pub(crate) const IDLE: &str = "Nothing is downloading right now.";
-/// The color of error text.
-const ERROR_TEXT: (u8, u8, u8) = (255, 140, 140);
 
 /// The run panel under the Download form.
 #[derive(PartialEq)]

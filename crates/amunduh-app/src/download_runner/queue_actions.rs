@@ -150,6 +150,7 @@ impl DownloadRunner {
                     .push_error(format!("Couldn't load the Queue ({e})."));
             }
         }
+        self.done.refresh();
     }
 
     /// The Queued Downloads whose id `chosen` accepts, oldest first.
