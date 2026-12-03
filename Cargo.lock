@@ -175,7 +175,7 @@ dependencies = [
 
 [[package]]
 name = "amunduh-app"
-version = "0.1.0"
+version = "0.0.1"
 dependencies = [
  "amunduh-core",
  "dark-light",
@@ -192,7 +192,7 @@ dependencies = [
 
 [[package]]
 name = "amunduh-core"
-version = "0.1.0"
+version = "0.0.1"
 dependencies = [
  "dirs",
  "process-wrap",
@@ -211,7 +211,7 @@ dependencies = [
 
 [[package]]
 name = "amunduh-fake-ytdlp"
-version = "0.1.0"
+version = "0.0.1"
 dependencies = [
  "anyhow",
  "serde_json",
