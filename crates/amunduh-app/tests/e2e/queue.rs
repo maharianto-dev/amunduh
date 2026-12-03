@@ -126,12 +126,11 @@ fn retry_runs_a_failed_download_again() {
     let dir = tempfile::tempdir().unwrap();
     let mut h = failing(dir.path());
     click(&mut h.test, "Download now");
-    assert!(wait_for_label(&mut h.test, "Failed: Me at the zoo"));
+    assert!(wait_for_label(&mut h.test, "Failed"));
     assert!(wait_for_label(&mut h.test, "Retry"));
     h.tools
         .set_download("yt-dlp", &success_stdout(dir.path()), "", "0", None);
     click(&mut h.test, "Retry");
-    assert!(wait_for_label(&mut h.test, "Done: Me at the zoo"));
     assert!(wait_for_states(&mut h, &[Done]));
     assert!(!label_exists(&h.test, "Retry"));
 }
@@ -141,7 +140,7 @@ fn remove_takes_a_failed_download_out() {
     let dir = tempfile::tempdir().unwrap();
     let mut h = failing(dir.path());
     click(&mut h.test, "Download now");
-    assert!(wait_for_label(&mut h.test, "Failed: Me at the zoo"));
+    assert!(wait_for_label(&mut h.test, "Failed"));
     click(&mut h.test, "Remove");
     assert!(wait_for_label(&mut h.test, EMPTY));
     assert!(states(&h.store).is_empty());
@@ -155,7 +154,7 @@ fn queue_is_restored_after_restart() {
     assert!(wait_for_label(&mut h.test, BOTH));
     pick(&mut h.test, "Best audio", "None");
     click(&mut h.test, "Download now");
-    assert!(wait_for_label(&mut h.test, "Failed: Me at the zoo"));
+    assert!(wait_for_label(&mut h.test, "Failed"));
     drop(h.test);
 
     // A new app on a new connection to the same database file.

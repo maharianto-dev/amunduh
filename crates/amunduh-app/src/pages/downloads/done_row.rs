@@ -17,8 +17,8 @@ const NO_SUMMARY: &str = "No Speed Summary or file size was recorded";
 pub(crate) const FILE_MISSING: &str = "File missing";
 
 /// A row: thumbnail, title, finish time and Speed Summary (which ends with the
-/// file size), then Play, Open folder and Remove, and "File missing" for a
-/// Missing File.
+/// file size), the saved path, then Play, Open folder and Remove, and
+/// "File missing" for a Missing File.
 pub(super) fn done_row(
     download: &Download,
     missing: bool,
@@ -38,6 +38,13 @@ pub(super) fn done_row(
         None => NO_SUMMARY.to_string(),
     };
     text = text.child(label().text(summary).font_size(12.));
+    if let Some(path) = &download.output_path {
+        text = text.child(
+            label()
+                .text(format!("Saved to {}", path.display()))
+                .font_size(12.),
+        );
+    }
     if missing {
         text = text.child(
             label()

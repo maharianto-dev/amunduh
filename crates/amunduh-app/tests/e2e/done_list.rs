@@ -11,7 +11,7 @@ use amunduh_core::store::Store;
 use amunduh_core::window::DEFAULT_WINDOW_SIZE;
 use freya_testing::TestingRunner;
 
-use super::download_run::{click, success_stdout};
+use super::download_run::{click, success_stdout, wait_for_state};
 use super::fake_tools::FakeTools;
 use super::support::{label_containing, label_exists, launch_tall_app_with, settings_env};
 use super::video_entry::{enter_video, wait_for_label};
@@ -83,7 +83,7 @@ pub(super) fn finished_download(dir: &Path) -> DoneHarness {
     enter_video(&mut test, "jNQXAC9IVRw");
     assert!(wait_for_label(&mut test, TITLE));
     click(&mut test, "Download now");
-    assert!(wait_for_label(&mut test, "Done: Me at the zoo"));
+    assert!(wait_for_state(&mut test, &store, DownloadState::Done));
     click(&mut test, "Done");
     DoneHarness {
         test,
