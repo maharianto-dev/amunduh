@@ -4,7 +4,7 @@ use std::path::Path;
 
 use amunduh_core::download::DownloadState;
 
-use super::download_run::{click, launch};
+use super::download_run::{click, launch, wait_for_state};
 use super::support::{label_containing, label_exists};
 use super::video_entry::wait_for_label;
 
@@ -70,8 +70,8 @@ fn panel_shows_stage_changes_and_the_readout() {
     assert!(label_exists(&h.test, "Video"));
 
     assert!(wait_for_label(&mut h.test, "Merging"));
-    assert!(wait_for_label(&mut h.test, "Done: Me at the zoo"));
-    assert!(label_exists(&h.test, IDLE));
+    assert!(wait_for_state(&mut h.test, &h.store, DownloadState::Done));
+    assert!(wait_for_label(&mut h.test, IDLE));
 }
 
 #[test]
@@ -87,7 +87,7 @@ fn speed_summary_is_saved_on_done() {
         Some(LINE_DELAY_MS),
     );
     click(&mut h.test, "Download now");
-    assert!(wait_for_label(&mut h.test, "Done: Me at the zoo"));
+    assert!(wait_for_state(&mut h.test, &h.store, DownloadState::Done));
 
     let downloads = h.store.list_downloads().unwrap();
     assert_eq!(downloads.len(), 1);
@@ -97,5 +97,6 @@ fn speed_summary_is_saved_on_done() {
     assert_eq!(summary.max_bps, 4096);
     assert!(summary.min_bps <= summary.avg_bps && summary.avg_bps <= summary.max_bps);
     assert!(summary.total_time_ms > 0);
+    click(&mut h.test, "Done");
     assert!(label_containing(&h.test, "took "));
 }

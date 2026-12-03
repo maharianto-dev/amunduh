@@ -100,7 +100,7 @@ Rules:
 - Failed Downloads are never retried automatically.
 - Adding a Download with the same Video and the same Format Choice as one already in the Queue shows a warning and does not add it.
 
-**Done tab:** shows Done Downloads with their title, Speed Summary, file size and when they finished.
+**Done tab:** shows Done Downloads with their title, Speed Summary, file size, when they finished and where the file was saved.
 
 - **Play** opens the file in the OS default player. If the file is gone (a **Missing File**), an error toast appears, the row is marked "File missing", and the app keeps running.
 - **Open folder** opens the containing folder.

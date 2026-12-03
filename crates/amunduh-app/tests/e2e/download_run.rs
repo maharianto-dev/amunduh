@@ -70,6 +70,26 @@ pub(super) fn click(test: &mut TestingRunner, text: &str) {
     test.poll(Duration::from_millis(50), Duration::from_millis(100));
 }
 
+/// Polls until the first Download in `store` is in `state`, or 10 s pass; returns whether it got there.
+pub(super) fn wait_for_state(
+    test: &mut TestingRunner,
+    store: &Store,
+    state: DownloadState,
+) -> bool {
+    for _ in 0..200 {
+        if store
+            .list_downloads()
+            .unwrap()
+            .first()
+            .is_some_and(|d| d.state == state)
+        {
+            return true;
+        }
+        test.poll(Duration::from_millis(50), Duration::from_millis(50));
+    }
+    false
+}
+
 /// stdout of a successful video+audio download whose final file is in `dir`.
 pub(super) fn success_stdout(dir: &Path) -> String {
     let video = dir.join("Me at the zoo [jNQXAC9IVRw].f395.mp4");
@@ -98,8 +118,9 @@ fn download_now_finishes_done_and_saves_the_path() {
     let dir = tempfile::tempdir().unwrap();
     let mut h = launch(dir.path(), &success_stdout(dir.path()), "", "0", None);
     click(&mut h.test, "Download now");
-    assert!(wait_for_label(&mut h.test, "Done: Me at the zoo"));
+    assert!(wait_for_state(&mut h.test, &h.store, DownloadState::Done));
     let merged = dir.path().join("Me at the zoo [jNQXAC9IVRw].webm");
+    click(&mut h.test, "Done");
     assert!(label_exists(
         &h.test,
         &format!("Saved to {}", merged.display())
@@ -115,7 +136,7 @@ fn ytdlp_error_fails_with_its_message() {
     let dir = tempfile::tempdir().unwrap();
     let mut h = launch(dir.path(), "", &format!("{ERROR_LINE}\n"), "1", None);
     click(&mut h.test, "Download now");
-    assert!(wait_for_label(&mut h.test, "Failed: Me at the zoo"));
+    assert!(wait_for_state(&mut h.test, &h.store, DownloadState::Failed));
     assert!(label_exists(&h.test, ERROR_LINE));
     let downloads = h.store.list_downloads().unwrap();
     assert_eq!(downloads.len(), 1);
@@ -130,7 +151,11 @@ fn cancel_stops_the_download() {
     click(&mut h.test, "Download now");
     assert!(wait_for_label(&mut h.test, "Downloading Video"));
     click(&mut h.test, "Cancel");
-    assert!(wait_for_label(&mut h.test, "Cancelled: Me at the zoo"));
+    assert!(wait_for_state(
+        &mut h.test,
+        &h.store,
+        DownloadState::Cancelled
+    ));
     let downloads = h.store.list_downloads().unwrap();
     assert_eq!(downloads.len(), 1);
     assert_eq!(downloads[0].state, DownloadState::Cancelled);
@@ -143,7 +168,7 @@ fn missing_directory_fails() {
     let mut h = launch(&missing, &success_stdout(dir.path()), "", "0", None);
     click(&mut h.test, "Download now");
     assert!(wait_for_label(&mut h.test, "Download directory not found"));
-    assert!(wait_for_label(&mut h.test, "Failed: Me at the zoo"));
+    assert!(wait_for_state(&mut h.test, &h.store, DownloadState::Failed));
     let downloads = h.store.list_downloads().unwrap();
     assert_eq!(downloads.len(), 1);
     assert_eq!(downloads[0].state, DownloadState::Failed);
@@ -166,7 +191,11 @@ fn quit_during_download_asks_first() {
         .poll(Duration::from_millis(50), Duration::from_millis(100));
     assert!(!label_exists(&h.test, QUIT_PROMPT));
     click(&mut h.test, "Cancel");
-    assert!(wait_for_label(&mut h.test, "Cancelled: Me at the zoo"));
+    assert!(wait_for_state(
+        &mut h.test,
+        &h.store,
+        DownloadState::Cancelled
+    ));
     assert!(matches!(
         h.quit_guard.on_close_requested(),
         CloseDecision::Close
