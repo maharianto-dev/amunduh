@@ -117,6 +117,6 @@ Amunduh was built with the help of AI coding assistants. A human reviewed, teste
 
 ## License
 
-MIT, as declared in [`Cargo.toml`](Cargo.toml).
+[MIT](LICENSE) © 2026 Aridya Maharianto
 
 Amunduh is not affiliated with YouTube, Google or the yt-dlp project. Download only content you have the right to download.
