@@ -7,10 +7,8 @@ use freya::prelude::*;
 
 use super::thumbnail::{ThumbnailSize, thumbnail};
 use crate::download_runner::DownloadRunner;
-use crate::palette::CARD_BACKGROUND;
+use crate::palette::{CARD_BACKGROUND, ERROR_TEXT};
 
-/// The color of error text.
-const ERROR_TEXT: (u8, u8, u8) = (255, 140, 140);
 /// Shown after "Queued" for a Download that will start when the running one ends.
 pub(crate) const WAITING: &str = "Queued · waiting its turn";
 

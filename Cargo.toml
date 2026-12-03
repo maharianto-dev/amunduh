@@ -27,6 +27,8 @@ freya = "0.5.4"
 freya-testing = "0.5.4"
 rfd = "0.17.2"
 dark-light = "3.0.0"
+jiff = "1.1"
+opener = "0.9"
 amunduh-core = { path = "crates/amunduh-core" }
 
 [workspace.lints.rust]

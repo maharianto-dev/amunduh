@@ -1,11 +1,9 @@
 //! One Tool in Settings: where it is, which version, how it was found, and a way to choose another binary.
 use freya::prelude::*;
 
+use crate::palette::ERROR_TEXT;
 use crate::tools_state::use_tools;
 use amunduh_core::tools::{Tool, ToolSource, ToolStatus};
-
-/// Text colour for error messages in this section.
-const ERROR_TEXT: (u8, u8, u8) = (255, 140, 140);
 
 /// One row per Tool showing its path, version, source, a Choose… button, and — when the user set the path — a Use Auto-Detect button.
 #[derive(PartialEq)]

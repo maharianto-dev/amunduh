@@ -1,3 +1,5 @@
+#[path = "e2e/done_list.rs"]
+mod done_list;
 #[path = "e2e/download_run.rs"]
 mod download_run;
 #[path = "e2e/downloads_scroll.rs"]

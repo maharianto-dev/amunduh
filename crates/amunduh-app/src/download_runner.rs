@@ -14,6 +14,7 @@ use freya::prelude::*;
 use tokio::sync::mpsc;
 
 use crate::active_run::{ActiveRun, attach_speed_summary};
+use crate::done_list::DoneList;
 use crate::quit_guard::QuitGuard;
 use crate::toasts::Toasts;
 use crate::tools_state::ToolsState;
@@ -41,6 +42,8 @@ pub(crate) struct DownloadRunner {
     store: State<Option<Rc<Store>>>,
     quit_guard: State<QuitGuard>,
     toasts: Toasts,
+    /// Reloaded with the Queue, since a Download that finishes moves from the Queue to the Done List.
+    done: DoneList,
 }
 
 impl DownloadRunner {
@@ -240,6 +243,7 @@ pub(crate) fn use_init_download_runner(
     quit_guard: QuitGuard,
     toasts: Toasts,
     tools: ToolsState,
+    done: DoneList,
 ) -> DownloadRunner {
     let quit_prompt = use_state(|| false);
     let ask_guard = quit_guard.clone();
@@ -269,6 +273,7 @@ pub(crate) fn use_init_download_runner(
         store,
         quit_guard,
         toasts,
+        done,
     });
     // Loaded after the first render, so a load error can show as a toast.
     use_hook(move || {

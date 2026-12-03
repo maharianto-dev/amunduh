@@ -6,9 +6,11 @@ use freya::prelude::*;
 
 mod active_run;
 mod app_context;
+mod done_list;
 mod download_runner;
 mod footer;
 pub mod main_window;
+mod open_env;
 mod os_theme;
 mod page;
 mod pages;
@@ -27,6 +29,7 @@ mod tool_env;
 mod tools_state;
 
 pub use app_context::AppContext;
+pub use open_env::OpenPath;
 pub use quit_guard::QuitGuard;
 pub use settings_env::{OsPrefersDark, PickFolder, SetLogLevel, SettingsEnv};
 pub use toasts::{ToastStack, Toasts, use_init_toasts, use_toasts};
@@ -45,7 +48,14 @@ pub fn app_with(ctx: AppContext) -> impl IntoElement {
     let page = use_state(|| Page::Downloads);
     let toasts = use_init_toasts();
     let tools = crate::tools_state::use_init_tools(ctx.tool_env());
-    crate::download_runner::use_init_download_runner(ctx.store(), ctx.quit_guard(), toasts, tools);
+    let done = crate::done_list::use_init_done_list(ctx.store(), ctx.opener(), toasts);
+    crate::download_runner::use_init_download_runner(
+        ctx.store(),
+        ctx.quit_guard(),
+        toasts,
+        tools,
+        done,
+    );
     let settings = crate::settings_state::use_init_settings(ctx.settings_env());
     crate::theme_sync::use_app_theme(settings);
     use_startup_effects(&ctx, toasts);

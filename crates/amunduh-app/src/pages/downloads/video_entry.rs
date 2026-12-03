@@ -6,6 +6,7 @@ use super::format_choice_form::FormatChoiceForm;
 use super::metadata_card::metadata_card;
 use super::video_fetch::{FetchState, INVALID_INPUT, VideoFetch};
 use crate::page::Page;
+use crate::palette::ERROR_TEXT;
 use crate::settings_state::use_settings;
 use crate::tools_state::use_tools;
 
@@ -100,9 +101,6 @@ impl Component for VideoEntry {
             .into_element()
     }
 }
-
-/// The color of error text under the URL input.
-const ERROR_TEXT: (u8, u8, u8) = (255, 140, 140);
 
 /// The error label shown under the URL input.
 fn error_label(text: &str) -> Element {
