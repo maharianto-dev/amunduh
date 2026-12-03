@@ -12,14 +12,14 @@ use amunduh_core::window::DEFAULT_WINDOW_SIZE;
 use freya_testing::prelude::*;
 
 use super::support::{
-    app_is_dark, click_label, label_containing, label_exists, launch_app_with, no_tools,
+    app_is_dark, click_label, label_containing, label_exists, launch_tall_app_with, no_tools,
     settings_env,
 };
 
 /// Launches the app with `env` and opens the Settings page.
 fn launch_settings(env: SettingsEnv) -> TestingRunner {
     let ctx = AppContext::new(Vec::new(), DEFAULT_WINDOW_SIZE, no_tools(), env);
-    let mut test = launch_app_with(move || app_with(ctx.clone()));
+    let mut test = launch_tall_app_with(move || app_with(ctx.clone()));
     click_label(&mut test, "Settings");
     test
 }

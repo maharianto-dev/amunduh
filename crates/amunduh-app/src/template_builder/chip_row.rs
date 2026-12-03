@@ -112,7 +112,7 @@ fn chip(
     };
     let mut grip: Vec<Element> = vec![label().text("⠿").into_element()];
     if let Part::Token(token) = part {
-        grip.push(label().text(token.label()).into_element());
+        grip.push(label().text(token.label()).max_lines(1).into_element());
     }
     let ghost = rect()
         .padding((8., 12.))
