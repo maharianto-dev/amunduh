@@ -1,0 +1,106 @@
+{
+  "id": "dQw4w9WgXcQ",
+  "title": "Rick Astley - Never Gonna Give You Up (Official Video) (4K Remaster)",
+  "channel": "Rick Astley",
+  "uploader": "Rick Astley",
+  "duration": 213,
+  "thumbnail": "https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg",
+  "formats": [
+    {
+      "format_id": "140",
+      "ext": "m4a",
+      "vcodec": "none",
+      "acodec": "mp4a.40.2",
+      "height": null,
+      "fps": null,
+      "abr": 129.502,
+      "filesize": 3449447,
+      "filesize_approx": 3449431,
+      "format_note": "medium"
+    },
+    {
+      "format_id": "251",
+      "ext": "webm",
+      "vcodec": "none",
+      "acodec": "opus",
+      "height": null,
+      "fps": null,
+      "abr": 128.93,
+      "filesize": 3433755,
+      "filesize_approx": 3433744,
+      "format_note": "medium"
+    },
+    {
+      "format_id": "18",
+      "ext": "mp4",
+      "vcodec": "avc1.42001E",
+      "acodec": "mp4a.40.2",
+      "height": 360,
+      "fps": 25,
+      "abr": null,
+      "filesize": null,
+      "filesize_approx": 11832459,
+      "format_note": "360p"
+    },
+    {
+      "format_id": "136",
+      "ext": "mp4",
+      "vcodec": "avc1.4D401F",
+      "acodec": "none",
+      "height": 720,
+      "fps": 25,
+      "abr": 0,
+      "filesize": 26455880,
+      "filesize_approx": 26455866,
+      "format_note": "720p"
+    },
+    {
+      "format_id": "137",
+      "ext": "mp4",
+      "vcodec": "avc1.640028",
+      "acodec": "none",
+      "height": 1080,
+      "fps": 25,
+      "abr": 0,
+      "filesize": 80911999,
+      "filesize_approx": 80911979,
+      "format_note": "1080p"
+    },
+    {
+      "format_id": "248",
+      "ext": "webm",
+      "vcodec": "vp9",
+      "acodec": "none",
+      "height": 1080,
+      "fps": 25,
+      "abr": 0,
+      "filesize": 30846580,
+      "filesize_approx": 30846567,
+      "format_note": "1080p"
+    },
+    {
+      "format_id": "313",
+      "ext": "webm",
+      "vcodec": "vp9",
+      "acodec": "none",
+      "height": 2160,
+      "fps": 25,
+      "abr": 0,
+      "filesize": 358608461,
+      "filesize_approx": 358608447,
+      "format_note": "2160p"
+    },
+    {
+      "format_id": "401",
+      "ext": "mp4",
+      "vcodec": "av01.0.12M.08",
+      "acodec": "none",
+      "height": 2160,
+      "fps": 25,
+      "abr": 0,
+      "filesize": 240334643,
+      "filesize_approx": 240334631,
+      "format_note": "2160p"
+    }
+  ]
+}
