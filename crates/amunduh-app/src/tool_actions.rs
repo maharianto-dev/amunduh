@@ -26,10 +26,10 @@ pub(crate) fn detect(env: &ToolEnv, tool: Tool) -> ToolStatus {
     }
 }
 
-/// Validate `path` with `--version`, then save it as the user-set Tool Path.
+/// Validate `path` with the tool's version flag, then save it as the user-set Tool Path.
 /// On any failure nothing is saved and the message to show is returned.
 pub(crate) fn choose(env: &ToolEnv, tool: Tool, path: &Path) -> Result<ToolStatus, String> {
-    let version = match check_version(path) {
+    let version = match check_version(path, tool.version_flag()) {
         Ok(version) => version,
         Err(e) => {
             tracing::warn!(%tool, path = %path.display(), error = %e, "chosen tool is invalid");

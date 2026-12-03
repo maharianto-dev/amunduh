@@ -51,13 +51,13 @@ impl FakeTools {
         Self { root }
     }
 
-    /// Adds a fake Tool named `name` (e.g. "yt-dlp") whose `--version` prints `version` and exits 0.
+    /// Adds a fake Tool named `name` (e.g. "yt-dlp") whose version flag prints `version` and exits 0.
     pub(crate) fn with_tool(self, name: &str, version: &str) -> Self {
         self.add_tool(name, version);
         self
     }
 
-    /// Adds a fake Tool named `name` (e.g. "yt-dlp") whose `--version` prints `version` and exits 0.
+    /// Adds a fake Tool named `name` (e.g. "yt-dlp") whose version flag prints `version` and exits 0.
     pub(crate) fn add_tool(&self, name: &str, version: &str) {
         let stdout = format!("{version}\n");
         self.install(&self.root.path().join("bin"), name, name, &stdout, "", "0");

@@ -27,6 +27,14 @@ impl Tool {
         }
     }
 
+    /// The flag that makes the tool print its version and exit 0.
+    pub fn version_flag(self) -> &'static str {
+        match self {
+            Self::YtDlp => "--version",
+            Self::Ffmpeg => "-version",
+        }
+    }
+
     /// The stable string form used in settings storage.
     pub fn as_str(self) -> &'static str {
         match self {
@@ -54,11 +62,11 @@ pub enum ToolSource {
 /// The outcome of resolving a Tool.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ToolStatus {
-    /// A working binary was found and validated with `--version`.
+    /// A working binary was found and validated with its version flag.
     Ready {
         /// Path to the binary that will be used.
         path: PathBuf,
-        /// First line of its `--version` output.
+        /// First line of its version flag output.
         version: String,
         /// Where the path came from.
         source: ToolSource,
@@ -111,7 +119,7 @@ pub fn resolve(tool: Tool, user_path: Option<&Path>, search_path: &OsStr) -> Too
 }
 
 fn validate(tool: Tool, path: &Path, source: ToolSource) -> ToolStatus {
-    match check_version(path) {
+    match check_version(path, tool.version_flag()) {
         Ok(version) => {
             tracing::info!(%tool, path = %path.display(), %version, "tool ready");
             ToolStatus::Ready {
@@ -176,6 +184,28 @@ mod tests {
             ToolStatus::Ready {
                 path: search.path().join("yt-dlp"),
                 version: "2026.11.01".to_string(),
+                source: ToolSource::AutoDetect,
+            }
+        );
+    }
+
+    #[test]
+    fn auto_detect_validates_ffmpeg_with_single_dash_version() {
+        let _lock = exec_lock();
+        let search = TempDir::new().unwrap();
+        script(
+            search.path(),
+            "ffmpeg",
+            "[ \"$1\" = \"-version\" ] && echo 'ffmpeg version n9.1' || { echo bad >&2; exit 8; }",
+        );
+
+        let status = resolve(Tool::Ffmpeg, None, search.path().as_os_str());
+
+        assert_eq!(
+            status,
+            ToolStatus::Ready {
+                path: search.path().join("ffmpeg"),
+                version: "ffmpeg version n9.1".to_string(),
                 source: ToolSource::AutoDetect,
             }
         );

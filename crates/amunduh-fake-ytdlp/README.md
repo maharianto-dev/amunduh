@@ -30,6 +30,6 @@ A missing/unreadable required file or a bad integer prints an error naming the f
 
 ## Mode selection from args
 
-1. Any arg `--version` → `version`
+1. Any arg `--version` or `-version` (ffmpeg's spelling) → `version`
 2. Else any arg `-J` or `--dump-single-json` → `metadata`
 3. Else → `download`

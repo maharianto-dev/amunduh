@@ -129,7 +129,7 @@ Rules:
 
 - Each Tool shows its Tool Path, its version, and how it was found (Auto-Detect or user-set).
 - A user-set Tool Path always wins. Otherwise Auto-Detect searches PATH when the app starts.
-- Choosing a binary runs it with `--version`. If that fails, an error is shown and the path is not saved.
+- Choosing a binary runs it with its version flag (`--version` for yt-dlp, `-version` for ffmpeg). If that fails, an error is shown and the path is not saved.
 - **Re-detect** runs Auto-Detect again without restarting the app.
 - If yt-dlp is missing, the Downloads page shows a blocking banner with a link to Settings, and every Download action is disabled.
 - If ffmpeg is missing, the Downloads page shows a warning banner and Merging choices are disabled (§4).
